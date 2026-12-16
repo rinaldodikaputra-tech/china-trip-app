@@ -213,7 +213,7 @@
   <div class="top-inner">
     <div>
       <h1>Shanghai &amp; Beijing</h1>
-      <p class="sub">26 Mar – 3 Apr 2027 · 2 travelers</p>
+      <p class="sub" id="tripSub"></p>
     </div>
     <button type="button" class="today-btn" id="todayBtn">Today</button>
   </div>
@@ -319,43 +319,236 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /* ---------- Starting data (used the first time only) ---------- */
+// Source: "Shanghai–Beijing itinerary, 9–16 Jan 2027" doc.
+// All times are China local time (UTC+8).
 function seedData() {
+  const HOTEL_SH = 'Modena by Fraser Putuo · 上海品尊辉盛名致精品酒店公寓, 普陀区铜川路58弄1号';
+  const HOTEL_BJ = 'Sunworld Hotel Wangfujing · 北京天伦松鹤大饭店, 东城区灯市口大街88号';
+  const VERIFY = '(verify before trip)';
+  let n = 0;
+  const items = [];
+  // date, time, type, title, location, notes, status
+  function add(date, time, type, title, location, notes, status) {
+    n += 1;
+    items.push({ id: 'seed' + n, date: date, time: time, type: type, status: status || 'planned',
+                 title: title, location: location, notes: notes || '', bookingRef: '' });
+  }
+
+  // ---- Day 1, Sat 9 Jan: arrive, Bund sunset, river cruise ----
+  let d = '2027-01-09';
+  add(d, '13:15', 'flight', 'Land at Shanghai Pudong (PVG)', 'Shanghai Pudong Airport (PVG)',
+    `Immigration and bags take about an hour. Check that your eSIM and Alipay work.`);
+  add(d, '15:30', 'hotel', 'Check in: Modena by Fraser Putuo', HOTEL_SH,
+    `Getting there (leave 14:15): Maglev to Longyang Rd (8 min), then Metro Line 7 straight to Langao Rd, next to the hotel.\n` +
+    `Address: No. 1, Lane 58, Tongchuan Road, Putuo. Nearest metro: Langao Rd (Line 7), 2-minute walk.\n` +
+    `Staying 9–12 Jan. About 40 min each way to the Bund and old town.\n` +
+    `Freshen up and change into warm layers.`, 'booked');
+  add(d, '17:00', 'activity', 'Nanjing Road East on foot', 'Nanjing Road East',
+    `Getting there (leave 16:15): Line 7 to Jing'an Temple, then Line 2 to East Nanjing Road, about 35 min.\n` +
+    `Neon signs and department stores all the way to the river. Grab a Shanghai pastry at Shen Dacheng.`);
+  add(d, '17:30', 'activity', 'The Bund at sunset', 'The Bund',
+    `Stone 1930s buildings behind you; the Pudong towers light up across the water.`);
+  add(d, '18:30', 'food', 'Dinner at Lao Zheng Xing', 'Lao Zheng Xing, Fuzhou Road (near the Bund)',
+    `Old-school Shanghainese since 1862, a short walk from the Bund.\n` +
+    `Must try: hong shao rou (red-braised pork), scallion oil noodles.`);
+  add(d, '19:45', 'activity', 'Huangpu River night cruise', 'Shiliupu wharf',
+    `About 50 minutes; both skylines fully lit.`);
+  add(d, '21:30', 'hotel', 'Back at the hotel', HOTEL_SH,
+    `Getting there (leave 20:45): Metro back to Langao Rd, about 40 min, or 30 by Didi.`);
+
+  // ---- Day 2, Sun 10 Jan: old Shanghai, museum, French Concession, skyline ----
+  d = '2027-01-10';
+  add(d, '08:45', 'food', 'Breakfast: shengjian bao at Xiao Yang Shengjian', 'Xiao Yang Shengjian',
+    `Getting there (leave 08:00): Metro to Yuyuan Garden, about 45 min on Line 7 with one change.\n` +
+    `Pan-fried pork buns. Bite a small hole first; the soup is hot.`);
+  add(d, '09:15', 'activity', 'Yu Garden', 'Yu Garden',
+    `A Ming-dynasty garden of rockeries, carp ponds and the dragon wall. Go early before Sunday crowds.`);
+  add(d, '10:30', 'food', 'City God Temple bazaar: xiaolongbao at Nanxiang Mantou Dian', 'City God Temple bazaar, Yu Garden',
+    `Early lunch of xiaolongbao at Nanxiang Mantou Dian, the dumpling house that made them famous. Expect a queue.`);
+  add(d, '12:00', 'activity', 'Shanghai Museum', "Shanghai Museum, People's Square",
+    `Getting there (leave 11:30): Metro to People's Square, about 15 min.\n` +
+    `Bronzes, ceramics, calligraphy and jade. Allow 2.5 hours.\n` +
+    `No reservation needed since September 2025 ${VERIFY}.\n` +
+    `Option: the new Shanghai Museum East in Pudong is excellent, but closed on Mondays and needs booking; it would replace the French Concession today.`);
+  add(d, '14:45', 'activity', 'French Concession: Wukang Road and Anfu Road', 'Wukang Road & Anfu Road, French Concession',
+    `Getting there (leave 14:30): Metro to Shanghai Library station, about 20 min.\n` +
+    `Plane-tree streets and the Wukang Mansion. Coffee break at Manner Coffee or a café on Anfu Road.`);
+  add(d, '16:45', 'activity', 'Shanghai Tower, floor 118', 'Shanghai Tower, Lujiazui',
+    `Getting there (leave 16:00): Metro to Lujiazui, about 35 min.\n` +
+    `Sunset at about 17:15, then the city lights switch on below.`);
+  add(d, '18:30', 'food', 'Dinner at IFC Mall', 'IFC Mall, Lujiazui',
+    `Din Tai Fung or Crystal Jade, under the towers.`);
+  add(d, '20:15', 'activity', 'Xintiandi at night', 'Xintiandi',
+    `Getting there (leave 19:45): Metro, about 25 min.\n` +
+    `Restored stone-gate lanes with bars and dessert shops.`);
+  add(d, '21:00', 'hotel', 'Didi back to the hotel', HOTEL_SH,
+    `About 30 minutes.`);
+
+  // ---- Day 3, Mon 11 Jan: Shanghai Disneyland ----
+  d = '2027-01-11';
+  add(d, '08:00', 'activity', 'Shanghai Disneyland: at the gate', 'Shanghai Disneyland',
+    `Getting there (leave 07:00): Didi, about 1 hour and 45 km. Buy breakfast buns at a convenience store on the way.\n` +
+    `Be at the gate 30 minutes before opening.\n` +
+    `Tickets are date-specific: buy in the official Shanghai Disney Resort app or on Trip.com. Dress warmly; most queues are outdoors.`);
+  add(d, '08:30', 'activity', 'TRON Lightcycle Power Run', 'Shanghai Disneyland',
+    `Go straight there at opening, before the line builds.`);
+  add(d, '09:30', 'activity', 'Pirates of the Caribbean', 'Shanghai Disneyland', ``);
+  add(d, '10:30', 'activity', 'Soaring Over the Horizon', 'Shanghai Disneyland', ``);
+  add(d, '11:30', 'food', 'Early lunch: Wandering Moon Teahouse', 'Shanghai Disneyland',
+    `Chinese dishes, and warm inside.`);
+  add(d, '12:30', 'activity', 'Zootopia', 'Shanghai Disneyland',
+    `Buy Premier Access in the app if the line passes 60 minutes.`);
+  add(d, '14:00', 'activity', 'Roaring Rapids and Seven Dwarfs Mine Train', 'Shanghai Disneyland', ``);
+  add(d, '15:00', 'activity', 'Afternoon parade', 'Shanghai Disneyland',
+    `Check the app for today's time.`);
+  add(d, '16:00', 'food', 'Snack and warm up', 'Shanghai Disneyland',
+    `Mickey-shaped treats and hot milk tea.`);
+  add(d, '17:00', 'activity', "Peter Pan's Flight and Fantasyland", 'Shanghai Disneyland',
+    `Lines often shorten at dinner time.`);
+  add(d, '18:00', 'food', 'Dinner at Royal Banquet Hall', 'Shanghai Disneyland',
+    `Sit-down dinner near the castle.`);
+  add(d, '19:00', 'activity', 'Last rides', 'Shanghai Disneyland', ``);
+  add(d, '20:00', 'activity', 'Castle night show', 'Shanghai Disneyland',
+    `Check the app for today's time.`);
+  add(d, '21:00', 'hotel', 'Didi back to the hotel', HOTEL_SH,
+    `About 1 hour. Pack for the morning train.`);
+
+  // ---- Day 4, Tue 12 Jan: bullet train, Temple of Heaven, Tiananmen, Peking duck ----
+  d = '2027-01-12';
+  add(d, '08:00', 'hotel', 'Check out of Modena by Fraser Putuo', HOTEL_SH,
+    `Then Didi to Shanghai Hongqiao station, about 30 min. Grab coffee in the station.`);
+  add(d, '09:00', 'train', 'Bullet train Shanghai Hongqiao → Beijing South', 'Shanghai Hongqiao Railway Station',
+    `G-series high-speed train, about 4.5 hours, arriving around 13:30.\n` +
+    `Your passport is your ticket. Get to Hongqiao 45 minutes early for security and the ticket gate.\n` +
+    `Lunch from the dining car or a bento bought at the station.\n` +
+    `Fares per person, approx. ${VERIFY}: second class RMB 550–670, first class RMB 900–1,000, business class over RMB 2,000. First class is a nice upgrade for 2 people with luggage.\n` +
+    `Booking: official 12306 app (English, accepts foreign passports) or Trip.com. Tickets usually go on sale 15 days ahead, around 28 Dec 2026 ${VERIFY}. Book that day for the best train times.`);
+  add(d, '14:15', 'hotel', 'Drop bags: Sunworld Hotel Wangfujing', HOTEL_BJ,
+    `Getting there: train arrives Beijing South about 13:30, then taxi about 30 min.\n` +
+    `Address: No. 88 Dengshikou Street, Dongcheng. Nearest metro: Dengshikou (Line 5), 6-minute walk.\n` +
+    `Staying 12–16 Jan. Short taxi ride to the Forbidden City and the National Museum.`, 'booked');
+  add(d, '14:50', 'activity', 'Temple of Heaven', 'Temple of Heaven, East Gate',
+    `Getting there (leave 14:30): taxi to the East Gate, about 20 min.\n` +
+    `Hall of Prayer for Good Harvests, Echo Wall, Circular Mound. Halls close around 16:30 ${VERIFY}.`);
+  add(d, '16:45', 'activity', 'Qianmen Street and Dashilar', 'Qianmen Street',
+    `Getting there (leave 16:30): taxi, about 15 min.\n` +
+    `Lanterns at dusk. Try tanghulu, candied hawthorn on a stick.`);
+  add(d, '17:30', 'activity', 'Tiananmen at dusk', "Chang'an Avenue, Tiananmen",
+    `Walk Chang'an Avenue past Tiananmen Gate. The square itself needs a free booking ${VERIFY}.`);
+  add(d, '18:30', 'food', 'Peking duck at Siji Minfu', 'Siji Minfu, Dengshikou branch (near the hotel)',
+    `Getting there (leave 18:15): taxi. Take a queue number in their app or at the door first.\n` +
+    `Backup if the queue is long: Quanjude, Qianmen (the classic duck house).\n` +
+    `Reservation optional.`);
+  add(d, '20:00', 'activity', 'Wangfujing night walk', 'Wangfujing',
+    `Five minutes from the hotel.`);
+  add(d, '21:00', 'hotel', 'Back at the hotel', HOTEL_BJ, ``);
+
+  // ---- Day 5, Wed 13 Jan: Forbidden City, hutongs, acrobatics ----
+  d = '2027-01-13';
+  add(d, '08:00', 'food', 'Breakfast near the hotel', 'Near Sunworld Hotel Wangfujing',
+    `Jianbing or steamed buns, then taxi to the Meridian Gate, about 10 min.`);
+  add(d, '08:30', 'activity', 'Forbidden City: the central halls', 'Forbidden City, Meridian Gate',
+    `Hall of Supreme Harmony and the imperial courtyards.\n` +
+    `Booking: tickets are released 7 days ahead at 20:00 Beijing time (19:00 WIB) and sell out fast ${VERIFY}. Book on the official Palace Museum site or WeChat mini-program, with passport numbers for both.\n` +
+    `Closed on Mondays.`);
+  add(d, '10:00', 'activity', 'Treasure Gallery and Clock and Watch Gallery', 'Forbidden City',
+    `Small extra tickets, worth it. Out through the north gate around 11:30.`);
+  add(d, '12:00', 'activity', 'Jingshan Park', 'Jingshan Park',
+    `Ten minutes up the hill for the view over the golden roofs.`);
+  add(d, '12:45', 'food', 'Lunch: zhajiangmian at Haiwanju', 'Haiwanju (several branches)',
+    `Beijing noodles with soybean paste.`);
+  add(d, '13:45', 'activity', 'Beihai Park', 'Beihai Park',
+    `An imperial garden with a white dagoba above a frozen lake.`);
+  add(d, '15:00', 'activity', 'Shichahai hutongs by rickshaw', 'Shichahai / Houhai',
+    `Then the Houhai ice rink.`);
+  add(d, '16:15', 'activity', 'Drum and Bell Towers', 'Drum and Bell Towers',
+    `Catch a drum performance. Last entry around 16:30 ${VERIFY}.`);
+  add(d, '17:00', 'activity', 'Nanluoguxiang lane', 'Nanluoguxiang',
+    `Try Beijing milk pudding at Wenyu Cheese.`);
+  add(d, '17:45', 'food', 'Hot pot at Dong Lai Shun', 'Dong Lai Shun, Wangfujing',
+    `Copper-pot lamb hot pot since 1903. Halal.`);
+  add(d, '19:15', 'activity', 'Acrobatics show', 'Chaoyang Theatre',
+    `Getting there (leave 18:50): taxi, about 20 min.\n` +
+    `About 75 minutes. Book about a week ahead (Trip.com).`);
+  add(d, '20:45', 'hotel', 'Taxi back to the hotel', HOTEL_BJ,
+    `There by about 21:10.`);
+
+  // ---- Day 6, Thu 14 Jan: Great Wall, Olympic Park, Sanlitun ----
+  d = '2027-01-14';
+  add(d, '07:45', 'activity', 'Car and driver to the Great Wall', 'Pickup at Sunworld Hotel Wangfujing',
+    `Pick up breakfast at a bakery or convenience store.\n` +
+    `Book the car and driver about a week ahead.`);
+  add(d, '09:15', 'activity', 'Great Wall at Mutianyu', 'Mutianyu Great Wall',
+    `09:15 shuttle bus and cable car up.\n` +
+    `09:45 walk the wall, towers 14 to 23, about 1.5 to 2 hours.\n` +
+    `11:30 down by toboggan or cable car. The toboggan may close in snow or ice.\n` +
+    `Book entry, shuttle and cable car tickets about a week ahead.\n` +
+    `Why Mutianyu: restored but not as crowded as Badaling, with a cable car. Thursday avoids weekend crowds.\n` +
+    `Can feel like −10 °C with the wind: thermal layers, gloves, a hat and shoes with grip.`);
+  add(d, '12:00', 'food', 'Lunch at The Schoolhouse at Mutianyu', 'The Schoolhouse, Mutianyu village',
+    `Farm-to-table food in the village, with wall views.`);
+  add(d, '14:45', 'activity', "Olympic Park: the Bird's Nest", 'Olympic Park',
+    `Getting there (leave 13:00): drive back, about 1.5 hours.\n` +
+    `Optional tour inside the stadium.`);
+  add(d, '16:00', 'activity', 'The Water Cube and the Olympic Green', 'Olympic Park',
+    `Lights on at dusk, around 17:15.`);
+  add(d, '18:30', 'food', 'Dinner in Sanlitun', 'Sanlitun',
+    `Getting there (leave 18:00): taxi, about 25 min.\n` +
+    `Jing Yaa Tang at The Opposite House for upscale Beijing food, or Taikoo Li's many restaurants.`);
+  add(d, '20:00', 'food', 'Drinks at Atmosphere', 'China World Summit Wing, floor 80',
+    `Cocktails with the CBD lit up below.`);
+  add(d, '21:00', 'hotel', 'Taxi back to the hotel', HOTEL_BJ,
+    `About 20 minutes.`);
+
+  // ---- Day 7, Fri 15 Jan: National Museum, Lama Temple, 798 ----
+  d = '2027-01-15';
+  add(d, '08:45', 'activity', 'National Museum of China', 'National Museum of China, Tiananmen East',
+    `Getting there (leave 08:00, after breakfast): taxi to Tiananmen East, about 10 min.\n` +
+    `08:45 security line: bring both passports.\n` +
+    `09:00 Ancient China: jade burial suits, bronzes and ceramics, about 2 hours. Then more galleries or the museum café.\n` +
+    `Booking: free, real-name booking with passports; slots open 7 days ahead ${VERIFY}. Closed on Mondays.`);
+  add(d, '12:15', 'food', 'Lunch at Xiao Diao Li Tang', 'Xiao Diao Li Tang, near Wangfujing',
+    `Beijing home cooking with its hot pear soup.`);
+  add(d, '13:30', 'activity', 'Lama Temple', 'Lama Temple (Yonghegong)',
+    `Getting there (leave 13:15): Metro Line 5 from Dengshikou to Yonghegong, 3 stops.\n` +
+    `A working Tibetan Buddhist temple with an 18-metre sandalwood Buddha.`);
+  add(d, '14:30', 'activity', 'Confucius Temple and Imperial College', 'Guozijian Street',
+    `Quiet courtyards next door. Coffee on Guozijian Street.`);
+  add(d, '16:00', 'activity', '798 Art District', '798 Art District',
+    `Getting there (leave 15:30): taxi, about 25 min.\n` +
+    `Start at UCCA Center for Contemporary Art, then the warehouse galleries.\n` +
+    `Alternative: the Summer Palace, an imperial lakeside garden where frozen Kunming Lake is open for skating.`);
+  add(d, '18:30', 'food', 'Farewell dinner at Da Dong', 'Da Dong, Dongcheng',
+    `Getting there (leave 18:00): taxi back to Dongcheng, about 30 min.\n` +
+    `A more refined Peking duck to compare with Tuesday's. Book ahead.`);
+  add(d, '20:30', 'hotel', 'Back at the hotel to pack', HOTEL_BJ, ``);
+
+  // ---- Day 8, Sat 16 Jan: fly home ----
+  d = '2027-01-16';
+  add(d, '07:30', 'food', 'Breakfast: jianbing', 'Street stall near the hotel',
+    `A crisp egg crêpe, one last time.`);
+  add(d, '08:30', 'hotel', 'Check out of Sunworld Hotel Wangfujing', HOTEL_BJ,
+    `Taxi to the airport at 08:45: Daxing (PKX) about 1 hour, Capital (PEK) about 45 min.`);
+  add(d, '13:00', 'flight', 'Flight Beijing → Jakarta', 'Beijing Daxing (PKX) or Capital (PEK): check your ticket',
+    `Confirm which airport is on your ticket.\n` +
+    `Be at the airport by 10:00, three hours before an international flight.\n` +
+    `Should land in Jakarta around 19:00 WIB, not 16:15: please double-check your return arrival time.`);
+
   return {
     version: 1,
-    trip: { name: 'Shanghai & Beijing', start: '2027-03-26', end: '2027-04-03', travelers: 2 },
+    trip: { name: 'Shanghai & Beijing', start: '2027-01-09', end: '2027-01-16', travelers: 2 },
     days: {
-      '2027-03-26': { city: 'Transit' },
-      '2027-03-27': { city: 'Shanghai' },
-      '2027-03-28': { city: 'Shanghai' },
-      '2027-03-29': { city: 'Shanghai' },
-      '2027-03-30': { city: 'Shanghai' },
-      '2027-03-31': { city: 'Beijing' },
-      '2027-04-01': { city: 'Beijing' },
-      '2027-04-02': { city: 'Beijing' },
-      '2027-04-03': { city: 'Beijing' }
+      '2027-01-09': { city: 'Shanghai' },
+      '2027-01-10': { city: 'Shanghai' },
+      '2027-01-11': { city: 'Shanghai' },
+      '2027-01-12': { city: 'Beijing' },
+      '2027-01-13': { city: 'Beijing' },
+      '2027-01-14': { city: 'Beijing' },
+      '2027-01-15': { city: 'Beijing' },
+      '2027-01-16': { city: 'Beijing' }
     },
-    // Items keep the order they appear in this list.
-    // date: null means "Date TBD".
-    items: [
-      { id: 'seed1', date: '2027-03-26', time: '14:40', type: 'flight', status: 'planned',
-        title: 'Flight Jakarta → Ho Chi Minh City', location: 'Jakarta',
-        notes: 'Overnight transit in Ho Chi Minh City (~15 hrs total).', bookingRef: '' },
-      { id: 'seed2', date: '2027-03-27', time: '09:20', type: 'flight', status: 'planned',
-        title: 'Flight Ho Chi Minh City → Shanghai', location: 'Ho Chi Minh City',
-        notes: '', bookingRef: '' },
-      { id: 'seed3', date: '2027-03-29', time: '', type: 'activity', status: 'planned',
-        title: 'Shanghai Disneyland', location: 'Shanghai Disneyland',
-        notes: 'Full day.', bookingRef: '' },
-      { id: 'seed4', date: null, time: '', type: 'train', status: 'planned',
-        title: 'Transfer Shanghai → Beijing', location: 'Shanghai',
-        notes: 'Date TBD. Train or flight still to decide.', bookingRef: '' },
-      { id: 'seed5', date: null, time: '', type: 'activity', status: 'planned',
-        title: 'Great Wall 1-day tour', location: 'Beijing',
-        notes: 'Date TBD.', bookingRef: '' },
-      { id: 'seed6', date: '2027-04-03', time: '15:45', type: 'flight', status: 'planned',
-        title: 'Flight Beijing → Jakarta', location: 'Beijing',
-        notes: '', bookingRef: '' }
-    ]
+    // Items keep the order they appear in this list. date: null means "Date TBD".
+    items: items
   };
 }
 
@@ -453,9 +646,19 @@ function citySelect(ymd, city) {
   return `<select class="city ${esc(city)}" data-city-for="${ymd}" aria-label="City for ${formatDay(ymd)}">${opts}</select>`;
 }
 
+function tripLabel(trip) {
+  const a = parseYMD(trip.start), b = parseYMD(trip.end);
+  const range = (a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear())
+    ? `${a.getUTCDate()}–${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]}`
+    : `${a.getUTCDate()} ${MONTHS[a.getUTCMonth()]} – ${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]}`;
+  const people = Number(trip.travelers) || 2;
+  return `${range} ${b.getUTCFullYear()} · ${people} travelers`;
+}
+
 function render() {
   const app = document.getElementById('app');
   let html = '';
+  document.getElementById('tripSub').textContent = tripLabel(data.trip);
 
   if (!storageWorks) {
     html += `<div class="banner">⚠️ This browser is not saving data (private mode?). Changes will be lost when you close it.</div>`;
