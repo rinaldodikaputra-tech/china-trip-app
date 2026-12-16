@@ -31,6 +31,8 @@
     font-size: 17px;
     line-height: 1.4;
   }
+  body.locked { overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
 
   /* Header */
   .top {
@@ -57,25 +59,36 @@
   .day-num { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   .day-date { font-size: 20px; font-weight: 700; }
   .city {
-    font-size: 14px; font-weight: 600; color: #fff;
-    padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+    font-size: 15px; font-weight: 600; color: #fff;
+    padding: 6px 14px; border-radius: 999px; white-space: nowrap;
   }
-  .city.Transit  { background: var(--transit); }
-  .city.Shanghai { background: var(--shanghai); }
-  .city.Beijing  { background: var(--beijing); }
-  .city.TBD      { background: #a16207; }
+  select.city {
+    -webkit-appearance: none; appearance: none; border: 0; cursor: pointer;
+    min-height: 40px; padding: 6px 32px 6px 14px;
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  .city.Transit  { background-color: var(--transit); }
+  .city.Shanghai { background-color: var(--shanghai); }
+  .city.Beijing  { background-color: var(--beijing); }
+  .city.TBD      { background-color: #a16207; }
 
-  .empty {
-    color: var(--muted); font-style: italic;
-    background: var(--card); border: 1px dashed var(--line);
-    border-radius: 12px; padding: 14px; font-size: 15px;
+  .empty { color: var(--muted); font-style: italic; padding: 2px 6px 8px; font-size: 15px; }
+
+  .add-btn {
+    display: block; width: 100%; min-height: 48px; margin-top: 2px;
+    background: transparent; border: 1.5px dashed #c9c1b4; border-radius: 12px;
+    color: var(--muted); font-weight: 600; cursor: pointer;
   }
+  .add-btn:active { background: #ebe6de; }
 
   /* Item cards */
   .item {
     background: var(--card); border: 1px solid var(--line);
     border-radius: 12px; margin-bottom: 8px; overflow: hidden;
+    transition: box-shadow .3s;
   }
+  .item.flash { box-shadow: 0 0 0 3px #f59e0b; }
   .item summary {
     list-style: none; cursor: pointer;
     display: flex; gap: 12px; align-items: flex-start;
@@ -102,13 +115,64 @@
 
   .details {
     border-top: 1px solid var(--line);
-    padding: 10px 14px 14px 78px; font-size: 15px;
+    padding: 10px 14px 14px 78px; font-size: 15px; margin: 0;
   }
   .details dt { color: var(--muted); font-size: 13px; margin-top: 8px; }
   .details dt:first-child { margin-top: 0; }
   .details dd { margin: 2px 0 0; white-space: pre-wrap; word-wrap: break-word; }
   .details .ref { font-family: ui-monospace, Menlo, monospace; font-size: 16px; letter-spacing: .03em; }
   .details .nothing { color: var(--muted); font-style: italic; }
+  .details .actions { margin-top: 12px; }
+
+  /* Buttons */
+  .btn {
+    min-height: 44px; padding: 8px 18px; border-radius: 10px; cursor: pointer;
+    border: 1.5px solid var(--line); background: #fff; font-weight: 600;
+  }
+  .btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn.danger  { color: var(--red); border-color: #f0c4c4; background: #fff; width: 100%; }
+  .btn.small   { min-height: 40px; padding: 6px 14px; font-size: 15px; }
+
+  /* Add / edit form (full-screen sheet) */
+  .sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: none; }
+  .sheet-wrap.open { display: block; }
+  .sheet {
+    position: absolute; inset: 0; background: var(--bg);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  @media (min-width: 700px) {
+    .sheet { top: 4vh; bottom: 4vh; left: 50%; right: auto; width: 600px; transform: translateX(-50%); border-radius: 16px; }
+  }
+  .sheet-head {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card); border-bottom: 1px solid var(--line);
+    padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  }
+  .sheet-head h2 { margin: 0; font-size: 18px; }
+  .form-body { padding: 8px 16px calc(env(safe-area-inset-bottom) + 32px); }
+  .field { margin-top: 16px; }
+  .field > label, .field > .label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .field input[type=text], .field input[type=time], .field select, .field textarea {
+    display: block; width: 100%; min-height: 48px; font-size: 17px;
+    padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff;
+  }
+  .field select { -webkit-appearance: none; appearance: none; }
+  .field textarea { min-height: 110px; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--shanghai); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row input { flex: 1; }
+  .seg { display: flex; gap: 6px; }
+  .seg label { flex: 1; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg span {
+    display: flex; align-items: center; justify-content: center; min-height: 48px;
+    border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 600; cursor: pointer;
+  }
+  .seg input:checked + span.planned { background: var(--planned); border-color: var(--planned); color: #fff; }
+  .seg input:checked + span.booked  { background: var(--booked);  border-color: var(--booked);  color: #fff; }
+  .seg input:checked + span.done    { background: var(--done);    border-color: var(--done);    color: #fff; }
+  .delete-zone { margin-top: 32px; }
 </style>
 </head>
 <body>
@@ -119,6 +183,69 @@
 </header>
 
 <main id="app"></main>
+
+<!-- Add / edit form -->
+<div class="sheet-wrap" id="sheetWrap">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <form id="itemForm" novalidate>
+      <div class="sheet-head">
+        <button type="button" class="btn small" id="cancelBtn">Cancel</button>
+        <h2 id="sheetTitle">Item</h2>
+        <button type="submit" class="btn small primary">Save</button>
+      </div>
+      <div class="form-body">
+        <div class="field">
+          <label for="f-title">Title</label>
+          <input type="text" id="f-title" name="title" autocomplete="off" placeholder="e.g. The Bund evening walk">
+        </div>
+        <div class="field">
+          <label for="f-date">Day</label>
+          <select id="f-date" name="date"></select>
+        </div>
+        <div class="field">
+          <label for="f-time">Time (local time)</label>
+          <div class="row">
+            <input type="time" id="f-time" name="time">
+            <button type="button" class="btn small" id="clearTime">No time</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-type">Type</label>
+          <select id="f-type" name="type">
+            <option value="flight">✈️ Flight</option>
+            <option value="train">🚄 Train</option>
+            <option value="hotel">🏨 Hotel</option>
+            <option value="activity">🎟️ Activity</option>
+            <option value="food">🍜 Food</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="label">Status</span>
+          <div class="seg">
+            <label><input type="radio" name="status" value="planned"><span class="planned">Planned</span></label>
+            <label><input type="radio" name="status" value="booked"><span class="booked">Booked</span></label>
+            <label><input type="radio" name="status" value="done"><span class="done">Done</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-location">Location</label>
+          <input type="text" id="f-location" name="location" autocomplete="off" placeholder="e.g. Pudong Airport (PVG)">
+        </div>
+        <div class="field">
+          <label for="f-ref">Booking reference</label>
+          <input type="text" id="f-ref" name="bookingRef" autocomplete="off" autocapitalize="characters" placeholder="e.g. ABC123">
+        </div>
+        <div class="field">
+          <label for="f-notes">Notes</label>
+          <textarea id="f-notes" name="notes" placeholder="Anything to remember"></textarea>
+        </div>
+        <div class="delete-zone" id="deleteZone">
+          <button type="button" class="btn danger" id="deleteBtn">Delete this item</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
 /* =========================================================
@@ -136,6 +263,7 @@ const TYPES = {
   food:     { icon: '🍜', label: 'Food' }
 };
 const STATUSES = { planned: 'Planned', booked: 'Booked', done: 'Done' };
+const CITIES = ['Transit', 'Shanghai', 'Beijing'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -205,6 +333,10 @@ function saveData(d) {
   }
 }
 
+function newId() {
+  return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
 /* ---------- Date helpers (all done in UTC to avoid time-zone shifts) ---------- */
 function parseYMD(s) {
   const [y, m, d] = s.split('-').map(Number);
@@ -245,6 +377,7 @@ function renderItem(it) {
   if (!it.notes && !it.bookingRef) {
     details = `<dt class="nothing">No notes or booking reference yet.</dt>` + details;
   }
+  details += `<dd class="actions"><button type="button" class="btn small" data-action="edit" data-id="${esc(it.id)}">✏️ Edit</button></dd>`;
 
   return `
     <details class="item" data-id="${esc(it.id)}">
@@ -258,6 +391,11 @@ function renderItem(it) {
       </summary>
       <dl class="details">${details}</dl>
     </details>`;
+}
+
+function citySelect(ymd, city) {
+  const opts = CITIES.map(c => `<option value="${c}" ${c === city ? 'selected' : ''}>${c}</option>`).join('');
+  return `<select class="city ${esc(city)}" data-city-for="${ymd}" aria-label="City for ${formatDay(ymd)}">${opts}</select>`;
 }
 
 function render() {
@@ -278,9 +416,10 @@ function render() {
             <div class="day-num">Day ${i + 1}</div>
             <div class="day-date">${formatDay(ymd)}</div>
           </div>
-          <span class="city ${esc(city)}">${esc(city)}</span>
+          ${citySelect(ymd, city)}
         </div>
         ${items.length ? items.map(renderItem).join('') : `<div class="empty">Nothing planned yet.</div>`}
+        <button type="button" class="add-btn" data-action="add" data-date="${ymd}">＋ Add item</button>
       </section>`;
   });
 
@@ -295,10 +434,137 @@ function render() {
         <span class="city TBD">To plan</span>
       </div>
       ${tbd.length ? tbd.map(renderItem).join('') : `<div class="empty">Everything has a date.</div>`}
+      <button type="button" class="add-btn" data-action="add" data-date="">＋ Add item</button>
     </section>`;
 
   app.innerHTML = html;
 }
+
+/* Scroll to an item, open it, and flash it so you can see what changed */
+function showItem(id) {
+  const el = document.querySelector(`details.item[data-id="${CSS.escape(id)}"]`);
+  if (!el) return;
+  el.open = true;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1500);
+}
+
+/* ---------- Add / edit form ---------- */
+const sheetWrap = document.getElementById('sheetWrap');
+const form = document.getElementById('itemForm');
+const F = form.elements;
+let editingId = null;
+
+function openForm(id, presetDate) {
+  const it = id
+    ? data.items.find(x => x.id === id)
+    : { date: presetDate || null, time: '', type: 'activity', status: 'planned',
+        title: '', location: '', notes: '', bookingRef: '' };
+  if (!it) return;
+  editingId = id;
+
+  document.getElementById('sheetTitle').textContent = id ? 'Edit item' : 'New item';
+  let opts = `<option value="">Date TBD</option>`;
+  tripDates(data.trip).forEach((ymd, i) => {
+    opts += `<option value="${ymd}">Day ${i + 1} · ${formatDay(ymd)}</option>`;
+  });
+  F['date'].innerHTML = opts;
+  F['date'].value = it.date || '';
+  F['time'].value = it.time || '';
+  F['title'].value = it.title || '';
+  F['type'].value = TYPES[it.type] ? it.type : 'activity';
+  F['location'].value = it.location || '';
+  F['bookingRef'].value = it.bookingRef || '';
+  F['notes'].value = it.notes || '';
+  const st = STATUSES[it.status] ? it.status : 'planned';
+  form.querySelector(`input[name="status"][value="${st}"]`).checked = true;
+  document.getElementById('deleteZone').hidden = !id;
+
+  sheetWrap.classList.add('open');
+  document.body.classList.add('locked');
+  sheetWrap.querySelector('.sheet').scrollTop = 0;
+}
+
+function closeForm() {
+  sheetWrap.classList.remove('open');
+  document.body.classList.remove('locked');
+  editingId = null;
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const title = F['title'].value.trim();
+  if (!title) {
+    alert('Please enter a title.');
+    F['title'].focus();
+    return;
+  }
+  const values = {
+    date: F['date'].value || null,
+    time: F['time'].value || '',
+    type: F['type'].value,
+    status: form.querySelector('input[name="status"]:checked').value,
+    title: title,
+    location: F['location'].value.trim(),
+    bookingRef: F['bookingRef'].value.trim(),
+    notes: F['notes'].value.trim()
+  };
+
+  let id = editingId;
+  if (id) {
+    const idx = data.items.findIndex(x => x.id === id);
+    const updated = Object.assign({}, data.items[idx], values);
+    if (data.items[idx].date !== values.date) {
+      // Moved to another day: put it at the end of that day.
+      data.items.splice(idx, 1);
+      data.items.push(updated);
+    } else {
+      data.items[idx] = updated;
+    }
+  } else {
+    id = newId();
+    data.items.push(Object.assign({ id: id }, values));
+  }
+  saveData(data);
+  closeForm();
+  render();
+  showItem(id);
+});
+
+document.getElementById('cancelBtn').addEventListener('click', closeForm);
+document.getElementById('clearTime').addEventListener('click', () => { F['time'].value = ''; });
+document.getElementById('deleteBtn').addEventListener('click', () => {
+  const it = data.items.find(x => x.id === editingId);
+  if (!it) return;
+  if (!confirm(`Delete "${it.title}"?\nThis can't be undone.`)) return;
+  data.items = data.items.filter(x => x.id !== editingId);
+  saveData(data);
+  closeForm();
+  render();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && sheetWrap.classList.contains('open')) closeForm();
+});
+
+/* ---------- Taps on the itinerary ---------- */
+const app = document.getElementById('app');
+
+app.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  if (btn.dataset.action === 'add') openForm(null, btn.dataset.date);
+  if (btn.dataset.action === 'edit') openForm(btn.dataset.id);
+});
+
+app.addEventListener('change', e => {
+  const sel = e.target.closest('select[data-city-for]');
+  if (!sel) return;
+  const ymd = sel.dataset.cityFor;
+  data.days[ymd] = Object.assign({}, data.days[ymd], { city: sel.value });
+  sel.className = 'city ' + sel.value;
+  saveData(data);
+});
 
 /* ---------- Start ---------- */
 let data = loadData();
