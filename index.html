@@ -555,12 +555,21 @@ function seedData() {
 /* ---------- Saving & loading ---------- */
 let storageWorks = true;
 
+// The first version of the app started with a wrong itinerary (26 Mar – 3 Apr).
+// If a phone still has only those starting items (nothing added by you),
+// swap in the correct itinerary. Anything you added yourself is never replaced.
+function isOldStartingData(d) {
+  return d.trip.start === '2027-03-26' &&
+         d.items.every(it => /^seed\d+$/.test(String(it && it.id)));
+}
+
 function loadData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.items) && parsed.trip && parsed.days) return parsed;
+      if (parsed && Array.isArray(parsed.items) && parsed.trip && parsed.days &&
+          !isOldStartingData(parsed)) return parsed;
     }
   } catch (e) { /* fall through to starting data */ }
   const fresh = seedData();

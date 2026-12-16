@@ -3,13 +3,13 @@
    When internet is available, it quietly fetches the newest version
    in the background; that version shows the next time the app opens. */
 
-const CACHE = 'china-trip-v1';
+const CACHE = 'china-trip-v2';
 const FILES = ['./', './index.html'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(FILES))
+      .then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -27,7 +27,10 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
   // Try to get a fresh copy in the background and save it for next time.
-  const fresh = fetch(req)
+  // 'no-cache' = always check with the website for a newer version
+  // instead of reusing the browser's own short-term copy.
+  // (A page request can't be re-used with options, so we ask again by its address.)
+  const fresh = fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
     .then(async res => {
       if (res && res.ok) {
         const cache = await caches.open(CACHE);
