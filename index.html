@@ -190,6 +190,16 @@
   .seg input:checked + span.booked  { background: var(--booked);  border-color: var(--booked);  color: #fff; }
   .seg input:checked + span.done    { background: var(--done);    border-color: var(--done);    color: #fff; }
   .delete-zone { margin-top: 32px; }
+
+  /* Backup section */
+  .backup {
+    margin: 32px 0 8px; padding: 16px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px;
+  }
+  .backup h2 { margin: 0 0 4px; font-size: 18px; }
+  .backup p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+  .backup .row { flex-wrap: wrap; }
+  .backup .btn { flex: 1 1 140px; }
 </style>
 </head>
 <body>
@@ -204,7 +214,19 @@
   </div>
 </header>
 
-<main id="app"></main>
+<main>
+  <div id="app"></div>
+
+  <section class="backup">
+    <h2>Backup</h2>
+    <p>Export saves all your trip data as a file. Import loads a backup file (for example, one sent from your spouse's phone) and replaces what's here.</p>
+    <div class="row">
+      <button type="button" class="btn" id="exportBtn">⬇️ Export</button>
+      <button type="button" class="btn" id="importBtn">⬆️ Import</button>
+    </div>
+    <input type="file" id="importFile" hidden>
+  </section>
+</main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -541,6 +563,107 @@ function goToday() {
   }
 }
 document.getElementById('todayBtn').addEventListener('click', goToday);
+
+/* ---------- Backup: export & import ---------- */
+function exportData() {
+  const now = new Date();
+  const stamp = toYMD(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+  const file = Object.assign({ app: 'china-trip', exportedAt: now.toISOString() }, data);
+  const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `china-trip-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(`Backup exported (${data.items.length} items)`);
+}
+
+/* Check a loaded file and tidy it up. Returns clean data, or throws a plain-language error. */
+function cleanImport(obj) {
+  const NOT_BACKUP = "This file isn't a trip backup from this app.";
+  const isYMD = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const str = v => (typeof v === 'string' ? v : (v == null ? '' : String(v)));
+
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.items) || !obj.trip ||
+      !isYMD(obj.trip.start) || !isYMD(obj.trip.end) || obj.trip.start > obj.trip.end) {
+    throw new Error(NOT_BACKUP);
+  }
+  const clean = {
+    version: 1,
+    trip: {
+      name: str(obj.trip.name) || 'Trip',
+      start: obj.trip.start,
+      end: obj.trip.end,
+      travelers: Number(obj.trip.travelers) || 2
+    },
+    days: {},
+    items: []
+  };
+  const dates = tripDates(clean.trip);
+  const srcDays = (obj.days && typeof obj.days === 'object') ? obj.days : {};
+  dates.forEach(d => {
+    const c = srcDays[d] && srcDays[d].city;
+    clean.days[d] = { city: CITIES.includes(c) ? c : 'Transit' };
+  });
+
+  const seen = new Set();
+  obj.items.forEach(raw => {
+    if (!raw || typeof raw !== 'object') return;
+    let id = str(raw.id);
+    if (!id || seen.has(id)) id = newId();
+    seen.add(id);
+    clean.items.push({
+      id: id,
+      // An item dated outside the trip would be invisible, so it goes to Date TBD.
+      date: dates.includes(raw.date) ? raw.date : null,
+      time: /^\d{2}:\d{2}$/.test(raw.time) ? raw.time : '',
+      type: TYPES[raw.type] ? raw.type : 'activity',
+      status: STATUSES[raw.status] ? raw.status : 'planned',
+      title: str(raw.title).trim() || '(untitled)',
+      location: str(raw.location),
+      bookingRef: str(raw.bookingRef),
+      notes: str(raw.notes)
+    });
+  });
+  return clean;
+}
+
+function importFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    let incoming;
+    try {
+      incoming = cleanImport(JSON.parse(reader.result));
+    } catch (e) {
+      alert(e instanceof SyntaxError ? "This file isn't a trip backup from this app." : e.message);
+      return;
+    }
+    const ok = confirm(
+      `Replace everything with this backup?\n\n` +
+      `Backup: ${incoming.items.length} items\n` +
+      `On this phone now: ${data.items.length} items (will be overwritten)`
+    );
+    if (!ok) return;
+    data = incoming;
+    saveData(data);
+    render();
+    window.scrollTo(0, 0);
+    toast(`Backup imported (${data.items.length} items)`);
+  };
+  reader.onerror = () => alert('Could not read that file.');
+  reader.readAsText(file);
+}
+
+const importInput = document.getElementById('importFile');
+document.getElementById('exportBtn').addEventListener('click', exportData);
+document.getElementById('importBtn').addEventListener('click', () => importInput.click());
+importInput.addEventListener('change', () => {
+  if (importInput.files[0]) importFile(importInput.files[0]);
+  importInput.value = ''; // so the same file can be picked again
+});
 
 /* ---------- Add / edit form ---------- */
 const sheetWrap = document.getElementById('sheetWrap');
