@@ -40,8 +40,23 @@
     background: var(--red); color: #fff;
     padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
   }
+  .top-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .top h1 { margin: 0; font-size: 21px; }
   .top .sub { margin: 2px 0 0; font-size: 14px; opacity: .9; }
+  .today-btn {
+    flex: 0 0 auto; min-height: 44px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    background: #fff; color: var(--red); border: 0; font-weight: 700;
+  }
+  .today-btn:active { background: #fde2e2; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 40;
+    transform: translateX(-50%); max-width: calc(100% - 32px);
+    background: #1f1f1f; color: #fff; padding: 12px 18px; border-radius: 12px;
+    font-size: 16px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .toast.show { opacity: 1; }
 
   main { max-width: 640px; margin: 0 auto; padding: 8px 12px calc(env(safe-area-inset-bottom) + 40px); }
 
@@ -122,7 +137,9 @@
   .details dd { margin: 2px 0 0; white-space: pre-wrap; word-wrap: break-word; }
   .details .ref { font-family: ui-monospace, Menlo, monospace; font-size: 16px; letter-spacing: .03em; }
   .details .nothing { color: var(--muted); font-style: italic; }
-  .details .actions { margin-top: 12px; }
+  .details .actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .day-head.flash { background: #fde68a; border-radius: 10px; transition: background .3s; }
 
   /* Buttons */
   .btn {
@@ -178,11 +195,18 @@
 <body>
 
 <header class="top">
-  <h1>Shanghai &amp; Beijing</h1>
-  <p class="sub">26 Mar – 3 Apr 2027 · 2 travelers</p>
+  <div class="top-inner">
+    <div>
+      <h1>Shanghai &amp; Beijing</h1>
+      <p class="sub">26 Mar – 3 Apr 2027 · 2 travelers</p>
+    </div>
+    <button type="button" class="today-btn" id="todayBtn">Today</button>
+  </div>
 </header>
 
 <main id="app"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Add / edit form -->
 <div class="sheet-wrap" id="sheetWrap">
@@ -363,7 +387,7 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function renderItem(it) {
+function renderItem(it, pos, count) {
   const type = TYPES[it.type] || { icon: '•', label: it.type };
   const status = STATUSES[it.status] ? it.status : 'planned';
   const timeHtml = it.time
@@ -377,7 +401,11 @@ function renderItem(it) {
   if (!it.notes && !it.bookingRef) {
     details = `<dt class="nothing">No notes or booking reference yet.</dt>` + details;
   }
-  details += `<dd class="actions"><button type="button" class="btn small" data-action="edit" data-id="${esc(it.id)}">✏️ Edit</button></dd>`;
+  details += `<dd class="actions">
+      <button type="button" class="btn small" data-action="edit" data-id="${esc(it.id)}">✏️ Edit</button>
+      <button type="button" class="btn small" data-action="up" data-id="${esc(it.id)}" ${pos === 0 ? 'disabled' : ''} aria-label="Move up">▲ Up</button>
+      <button type="button" class="btn small" data-action="down" data-id="${esc(it.id)}" ${pos === count - 1 ? 'disabled' : ''} aria-label="Move down">▼ Down</button>
+    </dd>`;
 
   return `
     <details class="item" data-id="${esc(it.id)}">
@@ -418,7 +446,7 @@ function render() {
           </div>
           ${citySelect(ymd, city)}
         </div>
-        ${items.length ? items.map(renderItem).join('') : `<div class="empty">Nothing planned yet.</div>`}
+        ${items.length ? items.map((it, n) => renderItem(it, n, items.length)).join('') : `<div class="empty">Nothing planned yet.</div>`}
         <button type="button" class="add-btn" data-action="add" data-date="${ymd}">＋ Add item</button>
       </section>`;
   });
@@ -433,7 +461,7 @@ function render() {
         </div>
         <span class="city TBD">To plan</span>
       </div>
-      ${tbd.length ? tbd.map(renderItem).join('') : `<div class="empty">Everything has a date.</div>`}
+      ${tbd.length ? tbd.map((it, n) => renderItem(it, n, tbd.length)).join('') : `<div class="empty">Everything has a date.</div>`}
       <button type="button" class="add-btn" data-action="add" data-date="">＋ Add item</button>
     </section>`;
 
@@ -449,6 +477,70 @@ function showItem(id) {
   el.classList.add('flash');
   setTimeout(() => el.classList.remove('flash'), 1500);
 }
+
+/* ---------- Reorder (move an item up or down within its day) ---------- */
+function moveItem(id, direction) {
+  const idx = data.items.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const date = data.items[idx].date;
+  // Find the neighbouring item on the same day.
+  let j = idx + direction;
+  while (j >= 0 && j < data.items.length && data.items[j].date !== date) j += direction;
+  if (j < 0 || j >= data.items.length) return;
+
+  // Remember where the card is on screen, so it stays under your finger.
+  const before = document.querySelector(`details.item[data-id="${CSS.escape(id)}"]`);
+  const oldTop = before ? before.getBoundingClientRect().top : null;
+
+  [data.items[idx], data.items[j]] = [data.items[j], data.items[idx]];
+  saveData(data);
+  render();
+
+  const after = document.querySelector(`details.item[data-id="${CSS.escape(id)}"]`);
+  if (!after) return;
+  after.open = true;
+  if (oldTop !== null) window.scrollBy(0, after.getBoundingClientRect().top - oldTop);
+}
+
+/* ---------- Today button ---------- */
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function scrollToDay(ymd) {
+  const sec = document.getElementById('day-' + ymd);
+  if (!sec) return;
+  const headerH = document.querySelector('.top').offsetHeight;
+  window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - headerH - 4, behavior: 'smooth' });
+  const head = sec.querySelector('.day-head');
+  head.classList.add('flash');
+  setTimeout(() => head.classList.remove('flash'), 1500);
+}
+
+function goToday() {
+  // "Today" = the date on the phone's clock, in whatever time zone the phone is in.
+  const now = new Date();
+  const todayYMD = toYMD(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+  const dates = tripDates(data.trip);
+  const first = dates[0], last = dates[dates.length - 1];
+
+  if (todayYMD < first) {
+    const days = Math.round((parseYMD(first) - parseYMD(todayYMD)) / 86400000);
+    scrollToDay(first);
+    toast(days === 1 ? 'Trip starts tomorrow!' : `Trip starts in ${days} days`);
+  } else if (todayYMD > last) {
+    scrollToDay(last);
+    toast('The trip has ended. Showing the last day.');
+  } else {
+    scrollToDay(todayYMD);
+  }
+}
+document.getElementById('todayBtn').addEventListener('click', goToday);
 
 /* ---------- Add / edit form ---------- */
 const sheetWrap = document.getElementById('sheetWrap');
@@ -555,6 +647,8 @@ app.addEventListener('click', e => {
   if (!btn) return;
   if (btn.dataset.action === 'add') openForm(null, btn.dataset.date);
   if (btn.dataset.action === 'edit') openForm(btn.dataset.id);
+  if (btn.dataset.action === 'up') moveItem(btn.dataset.id, -1);
+  if (btn.dataset.action === 'down') moveItem(btn.dataset.id, +1);
 });
 
 app.addEventListener('change', e => {
