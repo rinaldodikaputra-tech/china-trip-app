@@ -23,7 +23,7 @@
     --paper:     #FFFFFF;   /* panels */
     --ink:       #1C2B4A;   /* cobalt ink: text, primary buttons */
     --ink-2:     #4B5875;   /* secondary text */
-    --mist:      #8D96A8;   /* quiet text */
+    --mist:      #69738A;   /* quiet text (4.5:1 on white) */
     --rule:      #DDE2EA;   /* borders */
     --jade:      #0F766E;   /* Shanghai line */
     --cinnabar:  #B3261E;   /* Beijing line, booked stamp */
@@ -60,22 +60,27 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* ---------- Header + day bar ---------- */
-  .top {
-    position: sticky; top: 0; z-index: 10;
+  .top { padding-top: env(safe-area-inset-top); }
+  /* covers the iPhone status bar area when the app is opened from the home screen */
+  .statusbar {
+    position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 11;
+    background: rgba(242, 244, 247, .96);
+  }
+  .bar {     /* the day bar is the only thing that stays pinned while scrolling */
+    position: sticky; top: env(safe-area-inset-top); z-index: 10;
     background: rgba(242, 244, 247, .94);
     -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
     border-bottom: 1px solid var(--rule);
-    padding-top: env(safe-area-inset-top);
   }
   .top-inner {
-    max-width: 640px; margin: 0 auto; padding: 10px 16px 8px;
+    max-width: 640px; margin: 0 auto; padding: 12px 16px 6px;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
   .top h1 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
   .top .sub { margin: 1px 0 0; font-size: 14px; color: var(--ink-2); }
 
   .strip {
-    max-width: 640px; margin: 0 auto; padding: 2px 16px 10px;
+    max-width: 640px; margin: 0 auto; padding: 8px 16px 10px;
     display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
     scroll-padding: 0 16px;
   }
@@ -133,7 +138,6 @@
     -webkit-appearance: none; appearance: none; border: 0; cursor: pointer;
   }
   .citypick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .day-tbd .day-num { font-size: 44px; }
 
   /* ---------- The line ---------- */
   .line { position: relative; }
@@ -190,6 +194,8 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .item[open] .loc { white-space: normal; }
+  .loc.dup { display: none; }                  /* shown again when the stop is opened */
+  .item[open] .loc.dup { display: block; }
 
   .seal {
     grid-column: 4; align-self: start; margin-top: 2px;
@@ -345,6 +351,7 @@
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></symbol>
 </svg>
 
+<div class="statusbar" aria-hidden="true"></div>
 <header class="top">
   <div class="top-inner">
     <div>
@@ -352,8 +359,8 @@
       <p class="sub" id="tripSub"></p>
     </div>
   </div>
-  <nav class="strip" id="strip" aria-label="Jump to a day"></nav>
 </header>
+<nav class="bar" aria-label="Jump to a day"><div class="strip" id="strip"></div></nav>
 
 <main>
   <div id="app"></div>
@@ -775,7 +782,16 @@ function splitNotes(notes) {
   return { via: when + how, rest: lines.slice(1).join('\n').trim() };
 }
 
-function renderItem(it, pos, count) {
+// A location adds nothing when it's already in the title ("Yu Garden" / "Yu Garden")
+// or is the same place as the stop before (every ride at Disneyland).
+function locationRepeats(it, prev) {
+  const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ').trim();
+  const loc = norm(it.location);
+  if (!loc) return false;
+  return norm(it.title).includes(loc) || (prev && norm(prev.location) === loc);
+}
+
+function renderItem(it, pos, count, prev) {
   const type = TYPES[it.type] ? it.type : 'activity';
   const status = STATUSES[it.status] ? it.status : 'planned';
   const { via, rest } = splitNotes(it.notes);
@@ -796,7 +812,7 @@ function renderItem(it, pos, count) {
         <span class="body">
           <span class="sr">${TYPES[type].label}: </span>
           <span class="title">${esc(it.title)}</span>
-          ${it.location ? `<span class="loc">${esc(it.location)}</span>` : ''}
+          ${it.location ? `<span class="loc${locationRepeats(it, prev) ? ' dup' : ''}">${esc(it.location)}</span>` : ''}
         </span>
         ${status === 'booked' ? `<span class="seal">Booked</span>` : ''}
         ${status === 'done' ? `<span class="sr">Done</span>` : ''}
@@ -863,7 +879,7 @@ function render() {
           ${citySelect(ymd, city)}
         </div>
         <div class="line">
-          ${items.map((it, n) => renderItem(it, n, items.length)).join('')}
+          ${items.map((it, n) => renderItem(it, n, items.length, items[n - 1])).join('')}
           <button type="button" class="add-stop" data-action="add" data-date="${ymd}">
             <span class="ring">${icon('plus')}</span>
             <span class="label">${items.length ? 'Add a stop' : 'Nothing planned yet. Add a stop'}</span>
@@ -877,17 +893,17 @@ function render() {
     chips += `<button type="button" class="chip city-Transit" data-goto="tbd" aria-label="No date yet, ${tbd.length} stops">
       <span class="wd">No date</span><span class="dn">${tbd.length}</span><span class="ct">To plan</span></button>`;
   }
-  html += `
+  if (tbd.length) html += `
     <section class="day day-tbd city-Transit" id="day-tbd">
       <div class="day-head">
-        <div class="day-num" aria-hidden="true">?</div>
+        <div class="day-num" aria-hidden="true"></div>
         <div class="day-title">
           <div class="wd">No date yet</div>
           <div class="meta">Edit a stop to give it a day</div>
         </div>
       </div>
       <div class="line">
-        ${tbd.map((it, n) => renderItem(it, n, tbd.length)).join('')}
+        ${tbd.map((it, n) => renderItem(it, n, tbd.length, tbd[n - 1])).join('')}
         <button type="button" class="add-stop" data-action="add" data-date="">
           <span class="ring">${icon('plus')}</span>
           <span class="label">Add something without a date</span>
@@ -898,14 +914,19 @@ function render() {
   app.innerHTML = html;
   document.getElementById('strip').innerHTML = chips;
   activeDay = null;
-  updateActiveDay();
+  updateActiveDay(true);
 }
 
 /* ---------- Day bar: highlight the day you're looking at ---------- */
 let activeDay = null;
-function headerBottom() { return document.querySelector('.top').getBoundingClientRect().bottom; }
+function headerBottom() { return document.querySelector('.bar').getBoundingClientRect().bottom; }
+// Where the bottom of the pinned day bar sits once it is stuck to the top of the screen.
+function pinnedBottom() {
+  const bar = document.querySelector('.bar');
+  return (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight;
+}
 
-function updateActiveDay() {
+function updateActiveDay(instant) {
   const limit = headerBottom() + 60;
   let current = null;
   document.querySelectorAll('section.day').forEach(sec => {
@@ -926,7 +947,7 @@ function updateActiveDay() {
   });
   if (activeChip) {   // keep the active chip in view, without moving the page
     const left = activeChip.offsetLeft - strip.clientWidth / 2 + activeChip.offsetWidth / 2;
-    strip.scrollTo({ left: Math.max(0, left), behavior: reduceMotion ? 'auto' : 'smooth' });
+    strip.scrollTo({ left: Math.max(0, left), behavior: (reduceMotion || instant) ? 'auto' : 'smooth' });
   }
 }
 let spyQueued = false;
@@ -980,12 +1001,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
 }
 
-function scrollToDay(ymd) {
+function scrollToDay(ymd, instant) {
   const sec = document.getElementById('day-' + ymd);
   if (!sec) return;
-  const headerH = document.querySelector('.top').offsetHeight;
-  window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - headerH + 14,
-                    behavior: reduceMotion ? 'auto' : 'smooth' });
+  window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - pinnedBottom() + 14,
+                    behavior: (reduceMotion || instant) ? 'auto' : 'smooth' });
+  if (instant) return;
   const head = sec.querySelector('.day-head');
   head.classList.add('flash');
   setTimeout(() => head.classList.remove('flash'), 1500);
@@ -1195,6 +1216,16 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheetWrap.classList.contains('open')) closeForm();
 });
 
+/* Only one stop open at a time; keep the opened stop where it is on screen. */
+document.addEventListener('toggle', e => {
+  const opened = e.target;
+  if (!opened.matches || !opened.matches('details.item') || !opened.open) return;
+  const before = opened.getBoundingClientRect().top;
+  document.querySelectorAll('details.item[open]').forEach(d => { if (d !== opened) d.open = false; });
+  const shift = opened.getBoundingClientRect().top - before;
+  if (shift) window.scrollBy(0, shift);
+}, true);
+
 /* ---------- Taps on the itinerary ---------- */
 const app = document.getElementById('app');
 
@@ -1220,11 +1251,21 @@ app.addEventListener('change', e => {
 let data = loadData();
 render();
 
-// During the trip, start the day bar with today's button in view.
-(function showTodayChip() {
-  const chip = document.querySelector('.chip.today');
-  const strip = document.getElementById('strip');
-  if (chip) strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.clientWidth / 2 + chip.offsetWidth / 2);
+// During the trip, open the app on today's plan.
+(function openOnToday() {
+  const today = todayYMD();
+  if (!document.getElementById('day-' + today)) return;   // before or after the trip: start at Day 1
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  scrollToDay(today, true);
+  updateActiveDay(true);
+  // The bundled font can finish loading a moment later and shift the page a little:
+  // jump again once it's ready, unless you've already started scrolling.
+  const landed = window.scrollY;
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (window.scrollY === landed) { scrollToDay(today, true); updateActiveDay(true); }
+    });
+  }
 })();
 
 // Offline helper: only works when the app is opened from a web address.
