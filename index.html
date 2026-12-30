@@ -73,11 +73,6 @@
   }
   .top h1 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
   .top .sub { margin: 1px 0 0; font-size: 14px; color: var(--ink-2); }
-  .today-btn {
-    flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
-    background: var(--ink); color: #fff; font-weight: 600; font-size: 16px;
-  }
-  .today-btn:active { transform: scale(.97); }
 
   .strip {
     max-width: 640px; margin: 0 auto; padding: 2px 16px 10px;
@@ -97,11 +92,10 @@
   .chip.active { background: var(--city); border-color: var(--city); color: #fff; }
   .chip.active .wd { color: rgba(255, 255, 255, .85); }
   .chip.active .ct { color: #fff; }
-  .chip.today .dn::before {   /* small dot marks today */
-    content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px;
-    border-radius: 50%; background: var(--cinnabar); box-shadow: 0 0 0 2px var(--paper);
-  }
-  .chip.active.today .dn::before { background: #fff; box-shadow: none; }
+  .chip.today { border: 2px solid var(--ink); }
+  .chip.today .wd { color: var(--ink); font-weight: 700; }
+  .chip.active.today { border-color: var(--ink); }
+  .chip.active.today .wd { color: #fff; }
 
   main { max-width: 640px; margin: 0 auto; padding: 0 14px calc(env(safe-area-inset-bottom) + 48px); }
 
@@ -357,7 +351,6 @@
       <h1>Shanghai &amp; Beijing</h1>
       <p class="sub" id="tripSub"></p>
     </div>
-    <button type="button" class="today-btn" id="todayBtn">Today</button>
   </div>
   <nav class="strip" id="strip" aria-label="Jump to a day"></nav>
 </header>
@@ -857,7 +850,7 @@ function render() {
     chips += `
       <button type="button" class="chip city-${esc(city)}${ymd === today ? ' today' : ''}" data-goto="${ymd}"
               aria-label="${WEEKDAYS_LONG[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS_LONG[d.getUTCMonth()]}, ${esc(city)}${ymd === today ? ', today' : ''}">
-        <span class="wd">${WEEKDAYS[d.getUTCDay()]}</span><span class="dn">${d.getUTCDate()}</span><span class="ct">${esc(city)}</span>
+        <span class="wd">${ymd === today ? 'Today' : WEEKDAYS[d.getUTCDay()]}</span><span class="dn">${d.getUTCDate()}</span><span class="ct">${esc(city)}</span>
       </button>`;
     html += `
       <section class="day city-${esc(city)}" id="day-${ymd}">
@@ -977,7 +970,7 @@ function moveItem(id, direction) {
   if (oldTop !== null) window.scrollBy(0, after.getBoundingClientRect().top - oldTop);
 }
 
-/* ---------- Today button & day bar ---------- */
+/* ---------- Messages & day bar ---------- */
 let toastTimer = null;
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -998,23 +991,6 @@ function scrollToDay(ymd) {
   setTimeout(() => head.classList.remove('flash'), 1500);
 }
 
-function goToday() {
-  const today = todayYMD();
-  const dates = tripDates(data.trip);
-  const first = dates[0], last = dates[dates.length - 1];
-
-  if (today < first) {
-    const days = Math.round((parseYMD(first) - parseYMD(today)) / 86400000);
-    scrollToDay(first);
-    toast(days === 1 ? 'Trip starts tomorrow!' : `Trip starts in ${days} days`);
-  } else if (today > last) {
-    scrollToDay(last);
-    toast('The trip has ended. Showing the last day.');
-  } else {
-    scrollToDay(today);
-  }
-}
-document.getElementById('todayBtn').addEventListener('click', goToday);
 document.getElementById('strip').addEventListener('click', e => {
   const chip = e.target.closest('[data-goto]');
   if (chip) scrollToDay(chip.dataset.goto);
@@ -1243,6 +1219,13 @@ app.addEventListener('change', e => {
 /* ---------- Start ---------- */
 let data = loadData();
 render();
+
+// During the trip, start the day bar with today's button in view.
+(function showTodayChip() {
+  const chip = document.querySelector('.chip.today');
+  const strip = document.getElementById('strip');
+  if (chip) strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.clientWidth / 2 + chip.offsetWidth / 2);
+})();
 
 // Offline helper: only works when the app is opened from a web address.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
