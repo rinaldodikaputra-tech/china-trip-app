@@ -822,7 +822,7 @@ function seedData() {
     `Getting there (leave 13:45): Driver drops you at the Olympic Park\n` +
     `Agree the drop-off when booking the car.`);
   add('d6-lights', '17:15', 'activity', 'Lights on at dusk', 'Olympic Park', ``);
-  add('d6-dinner', '18:15', 'food', 'Dinner in Sanlitun', 'Jing Yaa Tang or Taikoo Li',
+  add('d6-dinner', '18:15', 'food', 'Dinner in Sanlitun', 'Taikoo Li',
     `Getting there (leave 17:45): Taxi to Sanlitun`);
   add('d6-taikooli', '19:30', 'activity', 'Taikoo Li Sanlitun at night', 'Taikoo Li Sanlitun', ``);
   add('d6-hotel', '20:30', 'hotel', 'Taxi back to the hotel', HOTEL_BJ, ``);
@@ -1034,6 +1034,14 @@ function toFinalPlan(old) {
 /* ---------- Saving & loading ---------- */
 let storageWorks = true;
 
+// Jing Yaa Tang closed in 2024. Phones and backups that already have the final plan get the
+// corrected place too, unless you've changed it yourself. Returns true if it changed something.
+function removeClosedPlace(d) {
+  const it = d.items.find(x => x && x.id === 'd6-dinner' && x.location === 'Jing Yaa Tang or Taikoo Li');
+  if (it) it.location = 'Taikoo Li';
+  return !!it;
+}
+
 function loadData() {
   let raw = null, saved = null;
   try {
@@ -1041,7 +1049,10 @@ function loadData() {
     saved = raw && JSON.parse(raw);
   } catch (e) { /* nothing readable: use the starting data */ }
   if (saved && Array.isArray(saved.items) && saved.trip && saved.days) {
-    if (!hasOldPlan(saved)) return saved;
+    if (!hasOldPlan(saved)) {
+      if (removeClosedPlace(saved)) saveData(saved);
+      return saved;
+    }
     // Keep an untouched copy of the old data on the phone before swapping the plan.
     try { localStorage.setItem(STORAGE_KEY + '.beforeFinalPlan', raw); } catch (e) { /* carry on */ }
     saved = toFinalPlan(saved);
@@ -1445,6 +1456,7 @@ function importFile(file) {
     try {
       incoming = cleanImport(JSON.parse(reader.result));
       if (hasOldPlan(incoming)) incoming = toFinalPlan(incoming);   // a backup made before the final plan
+      removeClosedPlace(incoming);
     } catch (e) {
       alert(e instanceof SyntaxError ? "This file isn't a trip backup from this app." : e.message);
       return;
