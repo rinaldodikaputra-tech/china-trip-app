@@ -236,6 +236,32 @@
   .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
   .btn:active:not(:disabled) { transform: scale(.97); }
 
+  .btn.driver { width: 100%; min-height: 50px; margin-top: 14px; background: var(--city); border-color: var(--city); color: #fff; font-size: 17px; }
+  .btn.driver svg.i { font-size: 22px; }
+  .btn.driver + .actions { margin-top: 6px; }
+
+  /* full-screen Chinese address to hold up to a driver */
+  .driver-screen {
+    position: fixed; inset: 0; z-index: 60; background: #fff; color: #000;
+    display: flex; flex-direction: column; overflow-y: auto;
+    padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 18px);
+  }
+  .driver-screen[hidden] { display: none; }
+  .driver-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .driver-top p { margin: 0; font-size: 15px; color: var(--ink-2); }
+  .driver-pick { display: flex; gap: 8px; margin-top: 14px; }
+  .driver-pick .btn { flex: 1; }
+  .driver-pick .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .driver-zh { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
+  .driver-zh p { margin: 0; overflow-wrap: anywhere; }
+  .driver-zh .ask { font-size: 22px; }
+  .driver-zh .name { font-size: clamp(44px, 14vw, 72px); font-weight: 700; line-height: 1.2; margin: 14px 0 20px; }
+  .driver-zh .name.long { font-size: clamp(34px, 10.5vw, 56px); }
+  .driver-zh .addr { font-size: clamp(26px, 7.6vw, 38px); font-weight: 500; line-height: 1.4; }
+  .driver-zh .say { font-size: clamp(22px, 6.4vw, 30px); font-weight: 600; line-height: 1.4; margin-top: 16px; }
+  .driver-note { margin: 0 0 14px; font-size: 15px; color: var(--ink-2); }
+  .driver-screen .copy { width: 100%; min-height: 52px; flex: none; }
+
   /* add a stop: a hollow station at the end of the line */
   .add-stop {
     position: relative; display: grid; width: 100%; text-align: left;
@@ -350,6 +376,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></symbol>
+  <symbol id="i-taxi" viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H15V3H9v2H6.5c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></symbol>
 </svg>
 
@@ -381,6 +408,17 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Add / edit form -->
+<div class="driver-screen" id="driverScreen" role="dialog" aria-modal="true" aria-labelledby="driverFor" hidden>
+  <div class="driver-top">
+    <p id="driverFor"></p>
+    <button type="button" class="btn" id="driverClose">Close</button>
+  </div>
+  <div class="driver-pick" id="driverPick"></div>
+  <div class="driver-zh" id="driverZh" lang="zh-CN"></div>
+  <p class="driver-note" id="driverNote"></p>
+  <button type="button" class="btn copy" id="driverCopy">Copy Chinese name</button>
+</div>
+
 <div class="sheet-wrap" id="sheetWrap">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <form id="itemForm" novalidate>
@@ -704,6 +742,80 @@ function seedData() {
 }
 
 
+/* ---------- Chinese names for the "Show to driver" screen ---------- */
+// Stop id -> [Chinese name, Chinese address, extra line for the driver, note for you in English].
+// Each entry is a list of destinations: more than one shows a choice at the top.
+// It's where the car should GO, so "Check out, Didi to Hongqiao" shows the station, not the hotel.
+const CHECK_ADDR = 'Address not fully confirmed: check it in Didi or a map app before the trip.';
+const P_XINTIANDI = [['新天地', '上海市黄浦区太仓路181弄']];
+const P_FORBIDDEN = [['故宫博物院', '北京市东城区东华门大街，靠近南池子大街路口', '请在东华门附近下车',
+  "Cars can't stop at the Meridian Gate. Get out near the East Gate and walk about 10 minutes (verify before trip)."]];
+const P_PALACE = [['颐和园东宫门', '北京市海淀区新建宫门路19号']];
+const P_TAIKOOLI = [['三里屯太古里', '北京市朝阳区三里屯路19号']];
+const PLACES = {
+  'd1-nanjing': [['南京东路步行街', '上海市黄浦区南京东路，地铁南京东路站']],
+  'd1-bund': [['外滩', '上海市黄浦区中山东一路']],
+  'd1-dinner': [['老正兴菜馆（福州路店）', '上海市黄浦区福州路556号，近浙江中路']],
+  'd1-cruise': [['十六铺码头', '上海市黄浦区中山东二路551号', '黄浦江游船']],
+  'd2-breakfast': [['安福路', '上海市徐汇区安福路，近武康路']],
+  'd2-wukang': [['武康大楼', '上海市徐汇区淮海中路1850号']],
+  'd2-tianzifang': [['田子坊', '上海市黄浦区泰康路210弄']],
+  'd2-lunch': P_XINTIANDI,
+  'd2-xintiandi': P_XINTIANDI,
+  'd2-oldtown': [['豫园商城', '上海市黄浦区，九曲桥、城隍庙旁']],
+  'd2-ferry': [['金陵东路渡口', '上海市黄浦区中山东二路，近金陵东路']],
+  'd2-tower': [['上海中心大厦', '上海市浦东新区银城中路501号', '上海之巅观光厅']],
+  'd2-skywalk': [['陆家嘴环形天桥', '上海市浦东新区，地铁陆家嘴站']],
+  'd2-dinner': [['上海国金中心商场', '上海市浦东新区世纪大道8号', '', CHECK_ADDR]],
+  'd3-gate': [['上海迪士尼乐园', '上海市浦东新区川沙新镇黄赵路310号']],
+  'd4-checkout': [['上海虹桥站', '上海市闵行区申贵路1500号', '去火车站，不是机场']],
+  'd4-arrive': [['北京天伦松鹤大饭店', '北京市东城区灯市口大街88号']],
+  'd4-heaven': [['天坛公园东门', '北京市东城区天坛东路，地铁天坛东门站']],
+  'd4-qianmen': [['前门大街', '北京市东城区前门大街，地铁前门站']],
+  'd4-tiananmen': [['天安门', '北京市东城区东长安街']],
+  'd4-duck': [['四季民福烤鸭店（灯市口店）', '北京市东城区灯市口西街32号']],
+  'd4-wangfujing': [['王府井步行街', '北京市东城区王府井大街']],
+  'd5-breakfast': P_FORBIDDEN,
+  'd5-forbidden': P_FORBIDDEN,
+  'd5-jingshan': [['景山公园南门', '北京市西城区景山前街，故宫北门对面']],
+  'd5-lunch': [['海碗居', '', '老北京炸酱面', 'Several branches: search this name in Didi and pick the nearest one that is open.']],
+  'd5-rickshaw': [['什刹海荷花市场', '北京市西城区地安门西大街']],
+  'd5-rink': [['什刹海冰场', '北京市西城区什刹海']],
+  'd5-nanluoguxiang': [['南锣鼓巷', '北京市东城区，地铁南锣鼓巷站']],
+  'd5-dinner': [['胡大饭馆（簋街总店）', '北京市东城区东直门内大街233号']],
+  'd5-show': [['朝阳剧场', '北京市朝阳区东三环北路36号，地铁呼家楼站']],
+  'd6-car': [['慕田峪长城', '北京市怀柔区渤海镇慕田峪村']],
+  'd6-lunch': [['小园餐厅', '北京市怀柔区渤海镇慕田峪村12号', 'The Schoolhouse', CHECK_ADDR]],
+  'd6-olympic': [['国家体育场（鸟巢）', '北京市朝阳区国家体育场南路，奥林匹克公园']],
+  'd6-dinner': P_TAIKOOLI,
+  'd6-taikooli': P_TAIKOOLI,
+  'd7-breakfast': P_PALACE,
+  'd7-palace': P_PALACE,
+  'd7-798': [['798艺术区', '北京市朝阳区酒仙桥路4号']],
+  'd7-dinner': [['大董烤鸭店（南新仓店）', '北京市东城区东四十条22号，南新仓国际大厦', '', 'Da Dong has several branches: check that this one is open when you book.']],
+  'd8-checkout': [],
+  'd8-taxi': [['北京大兴国际机场', '国际出发', '', 'Check your ticket first: this is Daxing (PKX).', 'Daxing (PKX)'],
+              ['北京首都国际机场', '国际出发', '', 'Check your ticket first: this is Capital (PEK).', 'Capital (PEK)']]
+};
+const PLAN_LOCATIONS = {};
+seedData().items.forEach(it => { PLAN_LOCATIONS[it.id] = it.location; });
+
+// Destinations for a stop, or an empty list (then there's no driver button).
+function driverPlaces(it) {
+  const loc = String(it.location || '');
+  // Only while "Where" is as planned: if you change the place, the old Chinese address would be wrong.
+  if (Object.prototype.hasOwnProperty.call(PLACES, it.id) && PLAN_LOCATIONS[it.id] === loc) {
+    return PLACES[it.id].map(p => ({ name: p[0], addr: p[1], say: p[2] || '', note: p[3] || '', label: p[4] || '' }));
+  }
+  // Otherwise use any Chinese typed in "Where", as "English · 中文名, 中文地址".
+  const part = loc.split('·').find(s => /[\u3400-\u9fff]/.test(s));
+  if (!part) return [];
+  const zh = part.slice(part.search(/\d*[\u3400-\u9fff]/)).trim();
+  const cut = zh.search(/[,，]/);
+  return [{ name: cut < 0 ? zh : zh.slice(0, cut).trim(), addr: cut < 0 ? '' : zh.slice(cut + 1).trim(), say: '', note: '', label: '' }];
+}
+
+
 /* ---------- Swapping an older plan for the final one ---------- */
 // Stops from earlier plans have ids like "seed12"; the final plan's never do,
 // so this runs once per phone (and again if an old backup file is imported).
@@ -888,6 +1000,7 @@ function renderItem(it, pos, count, prev) {
       </summary>
       <div class="panel">
         <dl>${details}</dl>
+        ${driverPlaces(it).length ? `<button type="button" class="btn driver" data-action="driver" data-id="${esc(it.id)}">${icon('taxi')}Show to driver</button>` : ''}
         <div class="actions">
           <button type="button" class="btn primary" data-action="edit" data-id="${esc(it.id)}">${icon('edit')}Edit</button>
           <button type="button" class="btn move" data-action="up" data-id="${esc(it.id)}" ${pos === 0 ? 'disabled' : ''} aria-label="Move up" title="Move up">${icon('up')}</button>
@@ -1298,6 +1411,72 @@ document.addEventListener('toggle', e => {
   if (shift) window.scrollBy(0, shift);
 }, true);
 
+/* ---------- Show to driver ---------- */
+const driverScreen = document.getElementById('driverScreen');
+let driverList = [], driverNow = 0, driverFrom = null;
+
+function openDriver(id, from) {
+  const it = data.items.find(x => x.id === id);
+  if (!it) return;
+  driverList = driverPlaces(it);
+  if (!driverList.length) return;
+  driverNow = 0;
+  driverFrom = from;
+  document.getElementById('driverFor').textContent = it.title;
+  showDriverPlace();
+  driverScreen.hidden = false;
+  driverScreen.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  document.getElementById('driverClose').focus({ preventScroll: true });
+}
+
+function showDriverPlace() {
+  const p = driverList[driverNow];
+  document.getElementById('driverPick').innerHTML = driverList.length < 2 ? '' : driverList.map((x, i) =>
+    `<button type="button" class="btn" data-pick="${i}" aria-pressed="${i === driverNow}">${esc(x.label)}</button>`).join('');
+  document.getElementById('driverZh').innerHTML =
+    `<p class="ask">师傅您好，请送我们到：</p>
+     <p class="name${p.name.length > 8 ? ' long' : ''}">${esc(p.name)}</p>
+     ${p.addr ? `<p class="addr">${esc(p.addr)}</p>` : ''}
+     ${p.say ? `<p class="say">${esc(p.say)}</p>` : ''}`;
+  document.getElementById('driverNote').textContent = p.note;
+  document.getElementById('driverCopy').textContent = 'Copy Chinese name';
+}
+
+function closeDriver() {
+  driverScreen.hidden = true;
+  document.body.style.overflow = '';
+  if (driverFrom && driverFrom.isConnected) driverFrom.focus({ preventScroll: true });
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* older way below */ }
+  const t = document.createElement('textarea');
+  t.value = text;
+  t.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.appendChild(t);
+  t.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { /* not allowed */ }
+  t.remove();
+  return ok;
+}
+
+document.getElementById('driverClose').addEventListener('click', closeDriver);
+document.getElementById('driverPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]');
+  if (b) { driverNow = Number(b.dataset.pick); showDriverPlace(); }
+});
+document.getElementById('driverCopy').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  const ok = await copyText(driverList[driverNow].name);
+  btn.textContent = ok ? 'Copied' : "Couldn't copy: press and hold the name instead";
+  setTimeout(() => { btn.textContent = 'Copy Chinese name'; }, 2000);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !driverScreen.hidden) closeDriver();
+});
+
 /* ---------- Taps on the itinerary ---------- */
 const app = document.getElementById('app');
 
@@ -1306,6 +1485,7 @@ app.addEventListener('click', e => {
   if (!btn) return;
   if (btn.dataset.action === 'add') openForm(null, btn.dataset.date);
   if (btn.dataset.action === 'edit') openForm(btn.dataset.id);
+  if (btn.dataset.action === 'driver') openDriver(btn.dataset.id, btn);
   if (btn.dataset.action === 'up') moveItem(btn.dataset.id, -1);
   if (btn.dataset.action === 'down') moveItem(btn.dataset.id, +1);
 });
