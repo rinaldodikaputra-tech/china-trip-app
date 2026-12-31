@@ -650,17 +650,19 @@ const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
                      'August', 'September', 'October', 'November', 'December'];
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- Starting data: the final plan ---------- */
+/* ---------- Starting data: the current plan ---------- */
 // All times are China local time (UTC+8).
+// Raise this when the whole plan is replaced: phones and backups with a lower number switch over.
+const PLAN_VERSION = 3;
 const DAY_TITLES = {
-  '2027-01-09': 'Land, the Bund at sunset, a river cruise',
-  '2027-01-10': 'One sweep across the city, ending on floor 118',
-  '2027-01-11': 'A full day at Shanghai Disneyland',
+  '2027-01-09': 'Land, North Bund at sunset, river cruise',
+  '2027-01-10': 'Across the city west to east, ending at the Museum of Art Pudong',
+  '2027-01-11': 'Shanghai Disneyland',
   '2027-01-12': 'Bullet train, Temple of Heaven, Tiananmen, Peking duck',
-  '2027-01-13': 'Forbidden City, hutongs, and an acrobatics show',
-  '2027-01-14': 'Great Wall morning, Olympic Park, Sanlitun night',
-  '2027-01-15': 'Summer Palace and 798, with time for both',
-  '2027-01-16': 'One last jianbing, then home'
+  '2027-01-13': 'Forbidden City, Jingshan, hutongs, acrobatics',
+  '2027-01-14': 'Great Wall, Olympic Park, Sanlitun',
+  '2027-01-15': 'Summer Palace and 798',
+  '2027-01-16': 'Home'
 };
 
 function seedData() {
@@ -679,174 +681,169 @@ function seedData() {
   // ---- Day 1, Sat 9 Jan ----
   d = '2027-01-09';
   add('d1-land', '13:15', 'flight', 'Land at Pudong (PVG)', 'Shanghai Pudong Airport (PVG)',
-    `Immigration and bags take about an hour. Check that your eSIM and Alipay work.`);
+    `About 1 hour for immigration and bags. Check that your eSIM and Alipay work.`);
   add('d1-checkin', '15:30', 'hotel', 'Check in at Modena Putuo', HOTEL_SH,
     `Getting there (leave 14:15): Maglev to Longyang Rd, then Metro Line 7 to Langao Rd\n` +
-    `Address: No. 1, Lane 58, Tongchuan Road, Putuo. Nearest metro: Langao Rd (Line 7), 2-minute walk.\n` +
+    `Address: No. 1, Lane 58, Tongchuan Road, Putuo. Next to Langao Rd station (Metro Line 7).\n` +
     `Staying 9–12 Jan, 3 nights.`, 'booked');
-  add('d1-nanjing', '17:00', 'activity', 'Walk Nanjing Road East', 'Nanjing Road East',
-    `Getting there (leave 16:15): Metro to East Nanjing Road\n` +
+  add('d1-northbund', '16:45', 'activity', 'North Bund riverside walk', 'North Bund',
+    `Getting there (leave 16:15): Didi to the North Bund, about 30 min\n` +
+    `Sunset is about 17:15.`);
+  add('d1-waibaidu', '17:30', 'activity', 'Waibaidu Bridge, the Bund photo stop', 'Waibaidu Bridge',
+    `Photos from outside only.`);
+  add('d1-nanjing', '17:50', 'activity', 'Nanjing Road East on foot', 'Nanjing Road East',
     `Pastry at Shen Dacheng.`);
-  add('d1-bund', '17:30', 'activity', 'The Bund at sunset', 'The Bund',
-    `Stone 1930s buildings behind you; the Pudong towers light up across the water.`);
-  add('d1-dinner', '18:30', 'food', 'Dinner at Lao Zheng Xing', 'Lao Zheng Xing, Fuzhou Road (near the Bund)',
+  add('d1-dinner', '18:30', 'food', 'Dinner at Lao Zheng Xing', 'Lao Zheng Xing, Fuzhou Road',
     `Must try: hong shao rou (red-braised pork), scallion oil noodles.`);
   add('d1-cruise', '19:45', 'activity', 'Huangpu River night cruise', 'Shiliupu wharf',
-    `About 50 minutes; both skylines fully lit.`);
-  add('d1-hotel', '21:30', 'hotel', 'Back at the hotel', HOTEL_SH,
-    `Getting there (leave 20:45): Metro back to Langao Rd`);
+    `Getting there (leave 19:30): Taxi to Shiliupu wharf, about 10 min\n` +
+    `About 50 minutes.`);
+  add('d1-hotel', '21:15', 'hotel', 'Back at the hotel', HOTEL_SH,
+    `Getting there (leave 20:45): Didi back`);
 
   // ---- Day 2, Sun 10 Jan ----
   d = '2027-01-10';
-  add('d2-breakfast', '08:30', 'food', 'Breakfast near Anfu Road', 'Manner Coffee',
+  add('d2-breakfast', '08:30', 'food', 'Breakfast at Manner Coffee', 'Near Anfu Road',
     `Getting there (leave 08:00): Didi to Wukang Road`);
   add('d2-wukang', '09:00', 'activity', 'Wukang Road and Anfu Road', 'French Concession',
     `Plane-tree streets and the Wukang Mansion.`);
-  add('d2-tianzifang', '10:45', 'activity', 'Tianzifang lanes', 'Tianzifang',
-    `Getting there (leave 10:30): Didi to Tianzifang\n` +
-    `Craft shops and cafés.`);
+  add('d2-tianzifang', '10:45', 'activity', 'Tianzifang', 'Tianzifang',
+    `Getting there (leave 10:30): Didi to Tianzifang`);
   add('d2-lunch', '12:00', 'food', 'Lunch in Xintiandi', 'Xintiandi',
     `Getting there (leave 11:45): Walk to Xintiandi`);
-  add('d2-xintiandi', '13:00', 'activity', 'Xintiandi stone-gate houses', 'Xintiandi', ``);
+  add('d2-xintiandi', '13:00', 'activity', 'Xintiandi lanes', 'Xintiandi', ``);
   add('d2-oldtown', '14:00', 'activity', 'Old town: Yu Garden bazaar, Nine-Zigzag Bridge, shengjian bao', 'Yu Garden bazaar',
     `Getting there (leave 13:45): Metro Line 10 to Yuyuan Garden\n` +
     `About 1.5 hours.\n` +
     `Shengjian bao (pan-fried pork buns) at Xiao Yang Shengjian. Bite a small hole first; the soup is hot.`);
-  add('d2-ferry', '15:30', 'activity', 'Ferry across the river to Pudong', 'Jinling Road East ferry',
-    `Walk to the Jinling Road East ferry and cross to Pudong.\n` +
+  add('d2-ferry', '15:30', 'activity', 'Jinling Road East ferry across the river', 'Jinling Road East ferry',
+    `Then about 20 min walk along the Pudong riverside to the museum.\n` +
     `The ferry can pause in bad weather or on busy holidays ${VERIFY}.`);
-  add('d2-tower', '16:30', 'activity', 'Shanghai Tower, floor 118', 'Shanghai Tower, Lujiazui',
-    `Sunset is about 17:15, then the city lights switch on below.`);
-  add('d2-skywalk', '17:45', 'activity', 'Lujiazui skywalk', 'Lujiazui', ``);
-  add('d2-dinner', '18:30', 'food', 'Dinner at IFC Mall', 'Din Tai Fung or Crystal Jade', ``);
-  add('d2-hotel', '20:30', 'hotel', 'Back at the hotel, early night', HOTEL_SH,
-    `Getting there (leave 19:45): Metro Line 2, then Line 7`);
+  add('d2-map', '16:15', 'activity', 'Museum of Art Pudong: Damien Hirst, Make | Believe', 'Museum of Art Pudong, Lujiazui',
+    `Last entry 20:00 ${VERIFY}.\n` +
+    `About ¥100–150 each ${VERIFY}.`);
+  add('d2-skywalk', '18:15', 'activity', 'Riverside promenade and the Lujiazui skywalk', 'Lujiazui', ``);
+  add('d2-dinner', '18:45', 'food', 'Dinner at IFC Mall', 'Din Tai Fung or Crystal Jade', ``);
+  add('d2-hotel', '20:45', 'hotel', 'Back at the hotel', HOTEL_SH,
+    `Getting there (leave 20:00): Metro Line 2, then Line 7`);
 
   // ---- Day 3, Mon 11 Jan ----
   d = '2027-01-11';
   add('d3-gate', '08:00', 'activity', 'Shanghai Disneyland: at the gate', DISNEY,
     `Getting there (leave 07:00): Didi to the park, about 1 hour\n` +
-    `Tickets are date-specific: buy in the official Shanghai Disney Resort app or on Trip.com. Dress warmly; most queues are outdoors.`);
-  add('d3-tron', '08:30', 'activity', 'TRON Lightcycle Power Run', DISNEY,
+    `The ride order is a guide. Swap rides around live queue times and the day's showtimes.\n` +
+    `Dress warmly; most queues are outdoors.`);
+  add('d3-tron', '08:30', 'activity', 'TRON', DISNEY,
     `Go straight there at opening, before the line builds.`);
   add('d3-pirates', '09:30', 'activity', 'Pirates of the Caribbean', DISNEY, ``);
   add('d3-soaring', '10:30', 'activity', 'Soaring Over the Horizon', DISNEY, ``);
-  add('d3-lunch', '11:30', 'food', 'Early lunch at Wandering Moon Teahouse', DISNEY,
-    `Chinese dishes, and warm inside.`);
+  add('d3-lunch', '11:30', 'food', 'Lunch at Wandering Moon Teahouse', DISNEY, ``);
   add('d3-zootopia', '12:30', 'activity', 'Zootopia', DISNEY,
-    `Buy Premier Access in the app if the line passes 60 minutes.`);
-  add('d3-rapids', '14:00', 'activity', 'Roaring Rapids and Seven Dwarfs Mine Train', DISNEY, ``);
-  add('d3-parade', '15:00', 'activity', 'Afternoon parade', DISNEY,
+    `Premier Access if the queue is over 60 min.`);
+  add('d3-rapids', '14:00', 'activity', 'Roaring Rapids and the Seven Dwarfs Mine Train', DISNEY, ``);
+  add('d3-parade', '15:00', 'activity', 'Parade', DISNEY,
     `Check the app for the time.`);
-  add('d3-snack', '16:00', 'food', 'Snack and warm up', DISNEY,
-    `Mickey-shaped treats and hot milk tea.`);
-  add('d3-peterpan', '17:00', 'activity', "Peter Pan's Flight and Fantasyland", DISNEY,
-    `Lines often shorten at dinner time.`);
-  add('d3-dinner', '18:00', 'food', 'Dinner at Royal Banquet Hall', DISNEY,
-    `Sit-down dinner near the castle.`);
+  add('d3-snack', '16:00', 'food', 'Snack', DISNEY, ``);
+  add('d3-peterpan', '17:00', 'activity', 'Peter Pan and Fantasyland', DISNEY, ``);
+  add('d3-dinner', '18:00', 'food', 'Dinner at Royal Banquet Hall', DISNEY, ``);
   add('d3-lastrides', '19:00', 'activity', 'Last rides', DISNEY, ``);
   add('d3-show', '20:00', 'activity', 'Castle night show', DISNEY,
     `Check the app for the time.`);
-  add('d3-hotel', '21:00', 'hotel', 'Didi back to the hotel, pack for the train', HOTEL_SH,
-    `About 1 hour.`);
+  add('d3-hotel', '21:00', 'hotel', 'Didi back to the hotel', HOTEL_SH,
+    `About 1 hour. Pack for the train.`);
 
   // ---- Day 4, Tue 12 Jan ----
   d = '2027-01-12';
-  add('d4-checkout', '08:00', 'hotel', 'Check out, Didi to Hongqiao station', HOTEL_SH,
-    `About 30 minutes by Didi; allow more in the morning rush.`);
-  add('d4-train', '09:00', 'train', 'G-train to Beijing South', 'Shanghai Hongqiao Railway Station',
-    `About 4.5 hours. Lunch on board.\n` +
-    `Your passport is your ticket. Allow time at Hongqiao for security and the ticket gate, which closes before departure.\n` +
-    `Fares per person, approx. ${VERIFY}: second class RMB 550–670, first class RMB 900–1,000, business class over RMB 2,000.`);
-  add('d4-arrive', '13:30', 'train', 'Arrive in Beijing, taxi to the hotel', 'Beijing South Railway Station',
-    `Taxi takes about 30 minutes.`);
+  add('d4-checkout', '07:30', 'hotel', 'Check out, Didi to Hongqiao station', HOTEL_SH,
+    `About 30 min.`);
+  add('d4-train', '09:00', 'train', 'G10 to Beijing South, 09:00–13:26', 'Shanghai Hongqiao Railway Station',
+    `Confirm the train number and time when booking.\n` +
+    `Your passport is your ticket. Allow time at Hongqiao for security and the ticket gate, which closes before departure.`);
+  add('d4-arrive', '13:26', 'train', 'Arrive in Beijing, taxi to the hotel', 'Beijing South Railway Station',
+    `Taxi takes about 30 min.`);
   add('d4-bags', '14:15', 'hotel', 'Drop bags at Sunworld Hotel Wangfujing', HOTEL_BJ,
     `Address: No. 88 Dengshikou Street, Dongcheng. Nearest metro: Dengshikou (Line 5), 6-minute walk.\n` +
     `Staying 12–16 Jan, 4 nights.`, 'booked');
   add('d4-heaven', '14:50', 'activity', 'Temple of Heaven', 'Temple of Heaven, East Gate',
     `Getting there (leave 14:30): Taxi to the East Gate\n` +
-    `Hall of Prayer for Good Harvests, Echo Wall, Circular Mound. Halls close around 16:30 ${VERIFY}.`);
+    `Halls close around 16:30 ${VERIFY}.`);
   add('d4-queue', '16:30', 'food', 'Get a Siji Minfu queue number now', 'On WeChat or Dianping, in the taxi',
     `For Peking duck tonight at the Dengshikou branch.`);
   add('d4-qianmen', '16:45', 'activity', 'Qianmen Street and Dashilar', 'Qianmen Street',
-    `Getting there (leave 16:30): Taxi to Qianmen\n` +
-    `Try tanghulu, candied hawthorn on a stick.`);
-  add('d4-tiananmen', '17:30', 'activity', 'Tiananmen at dusk', "From Chang'an Avenue",
+    `Getting there (leave 16:30): Taxi to Qianmen`);
+  add('d4-tiananmen', '17:30', 'activity', 'Tiananmen at dusk', "Along Chang'an Avenue",
     `The square itself needs a free booking ${VERIFY}.`);
   add('d4-duck', '18:30', 'food', 'Peking duck at Siji Minfu', 'Dengshikou branch, near the hotel',
     `Getting there (leave 18:15): Taxi to Siji Minfu\n` +
     `Have your queue number ready (WeChat or Dianping).`);
-  add('d4-wangfujing', '20:00', 'activity', 'Optional: Wangfujing night walk', 'Wangfujing',
-    `Five minutes from the hotel.`);
+  add('d4-wangfujing', '20:00', 'activity', 'Optional: Wangfujing night walk', 'Wangfujing', ``);
   add('d4-hotel', '21:00', 'hotel', 'Back at the hotel', HOTEL_BJ, ``);
 
   // ---- Day 5, Wed 13 Jan ----
   d = '2027-01-13';
-  add('d5-breakfast', '08:00', 'food', 'Breakfast, taxi to the Meridian Gate', 'Near Sunworld Hotel Wangfujing',
-    `Jianbing or steamed buns, then the taxi, about 10 minutes.`);
+  add('d5-breakfast', '08:00', 'food', 'Breakfast, taxi to the Meridian Gate', 'Near Sunworld Hotel Wangfujing', ``);
   add('d5-forbidden', '08:30', 'activity', 'Forbidden City, central halls', 'Forbidden City, Meridian Gate',
-    `Hall of Supreme Harmony and the imperial courtyards.\n` +
-    `Bring both passports. Closed on Mondays ${VERIFY}.`);
+    `3.5 hours in all, with the galleries.\n` +
+    `Bring both passports.`);
   add('d5-galleries', '10:00', 'activity', 'Treasure Gallery and Clock and Watch Gallery', 'Forbidden City',
     `Small extra tickets ${VERIFY}.`);
-  add('d5-jingshan', '11:45', 'activity', 'Jingshan Park viewpoint', 'Jingshan Park',
-    `Getting there (leave 11:30): Exit the Forbidden City by the north gate\n` +
-    `Ten minutes up the hill for the view over the golden roofs.`);
-  add('d5-lunch', '12:30', 'food', 'Lunch: zhajiangmian at Haiwanju', 'Haiwanju (several branches)',
+  add('d5-jingshan', '12:15', 'activity', 'Jingshan Park', 'Jingshan Park',
+    `Getting there (leave 12:00): Out through the north gate of the Forbidden City`);
+  add('d5-lunch', '13:00', 'food', 'Lunch: zhajiangmian at Haiwanju', 'Haiwanju (several branches)',
     `Beijing noodles with soybean paste.`);
-  add('d5-rickshaw', '13:30', 'activity', 'Rickshaw hutong tour', 'Starts at Shichahai',
+  add('d5-rickshaw', '14:00', 'activity', 'Rickshaw hutong tour', 'Starts at Shichahai',
     `Passes the Drum and Bell Towers.`);
-  add('d5-rink', '14:45', 'activity', 'Houhai ice rink', 'Houhai',
-    `Opens only when the ice is thick enough ${VERIFY}.`);
-  add('d5-nanluoguxiang', '16:00', 'activity', "Nanluoguxiang and Mao'er Hutong", 'Nanluoguxiang',
+  add('d5-lakes', '15:15', 'activity', 'Lakeside walk around Qianhai and Houhai', 'Shichahai lakes',
+    `Roasted chestnuts or a hot drink at a lakeside café.`);
+  add('d5-nanluoguxiang', '16:15', 'activity', 'Walk to Nanluoguxiang', 'Nanluoguxiang',
     `Milk pudding at Wenyu Cheese.`);
-  add('d5-dinner', '17:30', 'food', 'Dinner on Gui Jie (Ghost Street)', 'Hu Da or copper-pot hot pot', ``);
+  add('d5-dinner', '17:30', 'food', 'Dinner on Gui Jie', 'Gui Jie (Ghost Street)', ``);
   add('d5-show', '19:15', 'activity', 'Acrobatics show', 'Chaoyang Theatre',
     `Getting there (leave 18:50): Taxi to Chaoyang Theatre\n` +
-    `About 75 minutes.`);
-  add('d5-hotel', '20:35', 'hotel', 'Taxi back to the hotel', HOTEL_BJ, ``);
+    `Ticket sites mostly list other start times: confirm yours when booking ${VERIFY}.`);
+  add('d5-hotel', '21:00', 'hotel', 'Back at the hotel', HOTEL_BJ,
+    `Getting there (leave 20:35): Taxi back`);
 
   // ---- Day 6, Thu 14 Jan ----
   d = '2027-01-14';
   add('d6-car', '07:45', 'activity', 'Car and driver from the hotel', 'Sunworld Hotel Wangfujing',
-    `Pick up breakfast at a bakery or convenience store.\n` +
     `When booking, agree that the driver drops you at the Olympic Park afterwards.`);
-  add('d6-up', '09:15', 'activity', 'Mutianyu: shuttle bus and cable car up', 'Mutianyu Great Wall', ``);
-  add('d6-wall', '09:45', 'activity', 'Walk the Great Wall, towers 14 to 23', 'Mutianyu Great Wall',
+  add('d6-up', '09:15', 'activity', 'Mutianyu shuttle and cable car', 'Mutianyu Great Wall', ``);
+  add('d6-wall', '09:45', 'activity', 'Walk the Great Wall, towers 14–23', 'Mutianyu Great Wall',
     `2.5 hours on the wall.\n` +
     `Can feel like −10 °C with the wind: thermal layers, gloves, a hat and shoes with grip.`);
   add('d6-down', '12:15', 'activity', 'Down by toboggan or cable car', 'Mutianyu Great Wall',
-    `The toboggan may close in snow or ice.`);
-  add('d6-lunch', '12:30', 'food', 'Lunch at The Schoolhouse at Mutianyu', 'Mutianyu village', ``);
-  add('d6-olympic', '15:00', 'activity', "Bird's Nest, then the Water Cube", 'Olympic Park',
-    `Getting there (leave 13:45): Driver drops you at the Olympic Park\n` +
-    `Agree the drop-off when booking the car.`);
+    `The toboggan may close in snow or bad weather ${VERIFY}.`);
+  add('d6-lunch', '12:30', 'food', 'Lunch at The Schoolhouse', 'Mutianyu village', ``);
+  add('d6-olympic', '15:00', 'activity', "Bird's Nest and Water Cube", 'Olympic Park',
+    `Getting there (leave 13:45): Driver drops you at the Olympic Park`);
   add('d6-lights', '17:15', 'activity', 'Lights on at dusk', 'Olympic Park', ``);
-  add('d6-dinner', '18:15', 'food', 'Dinner in Sanlitun', 'Taikoo Li',
-    `Getting there (leave 17:45): Taxi to Sanlitun`);
-  add('d6-taikooli', '19:30', 'activity', 'Taikoo Li Sanlitun at night', 'Taikoo Li Sanlitun', ``);
+  add('d6-dinner', '18:15', 'food', 'Optional: dinner in Sanlitun', 'Taikoo Li',
+    `Getting there (leave 17:45): Taxi to Sanlitun. If you're tired, eat near the hotel instead`);
+  add('d6-taikooli', '19:30', 'activity', 'Taikoo Li at night', 'Taikoo Li Sanlitun', ``);
   add('d6-hotel', '20:30', 'hotel', 'Taxi back to the hotel', HOTEL_BJ, ``);
 
   // ---- Day 7, Fri 15 Jan ----
   d = '2027-01-15';
-  add('d7-breakfast', '08:00', 'food', 'Breakfast, Didi to the Summer Palace', 'Drop-off: East Palace Gate', ``);
-  add('d7-palace', '08:45', 'activity', 'Summer Palace: Hall of Benevolence and Longevity, Long Corridor', 'Summer Palace, East Palace Gate', ``);
-  add('d7-lake', '10:00', 'activity', 'Frozen Kunming Lake, Seventeen-Arch Bridge, Marble Boat', 'Summer Palace',
-    `Only walk on the ice if the official rink is open ${VERIFY}.`);
-  add('d7-suzhou', '11:15', 'activity', 'Suzhou Street', 'Summer Palace',
+  add('d7-palace', '08:45', 'activity', 'Summer Palace: Hall of Benevolence and Longevity, then the Seventeen-Arch Bridge', 'Summer Palace, East Palace Gate',
+    `Getting there (leave 08:00): Didi to the Summer Palace, about 45 min\n` +
+    `Walk along the east shore to the bridge for the view across Kunming Lake.`);
+  add('d7-corridor', '09:45', 'activity', 'The Long Corridor, slowly, to the Marble Boat', 'Summer Palace', ``);
+  add('d7-hill', '10:45', 'activity', 'Climb Longevity Hill to the Tower of Buddhist Incense', 'Summer Palace',
+    `The tower needs a small extra ticket ${VERIFY}.`);
+  add('d7-suzhou', '11:15', 'activity', 'Down the north side to Suzhou Street', 'Summer Palace',
     `Small extra ticket ${VERIFY}.`);
   add('d7-lunch', '12:00', 'food', 'Lunch at Tingliguan', 'Summer Palace', `Check that it's open ${VERIFY}.`);
-  add('d7-798', '14:15', 'activity', '798 Art District', 'UCCA, galleries, design shops, cafés',
+  add('d7-798', '14:15', 'activity', '798 Art District, starting at UCCA', '798 Art District',
     `Getting there (leave 13:15): Didi to 798`);
   add('d7-dinner', '18:30', 'food', 'Farewell dinner at Da Dong', 'Da Dong, Dongcheng',
-    `Getting there (leave 17:45): Taxi back to Dongcheng\n` +
+    `Getting there (leave 17:45): Taxi back\n` +
     `Book ahead.`);
-  add('d7-hotel', '20:30', 'hotel', 'Back at the hotel to pack', HOTEL_BJ, ``);
+  add('d7-hotel', '20:30', 'hotel', 'Back at the hotel', HOTEL_BJ, ``);
 
   // ---- Day 8, Sat 16 Jan ----
   d = '2027-01-16';
-  add('d8-breakfast', '07:30', 'food', 'Breakfast: jianbing', 'Street stall near the hotel',
-    `A crisp egg crêpe, one last time.`);
+  add('d8-breakfast', '07:30', 'food', 'Jianbing breakfast', 'Street stall near the hotel', ``);
   add('d8-checkout', '08:30', 'hotel', 'Check out', HOTEL_BJ, ``);
   add('d8-taxi', '08:45', 'flight', 'Taxi to the airport', 'Check the ticket: Daxing (PKX) or Capital (PEK)',
     `Daxing is about 1 hour away, Capital about 45 minutes.`);
@@ -857,18 +854,23 @@ function seedData() {
   // ---- Bookings checklist (no date; status Done = ticked) ----
   d = null;
   add('book-visa', '', 'activity', 'China visas for both', '', ``, 'done');
-  add('book-train', '', 'train', 'Book now: bullet train, Tue 12 Jan', '12306 app or Trip.com',
-    `About 09:00, Hongqiao to Beijing South.\n` +
-    `Train numbers and times changed on 28 Dec 2026: go by what 12306 shows today.`);
+  add('book-hotels', '', 'hotel', 'Hotels: Modena Putuo and Sunworld Wangfujing', '', ``, 'done');
   add('book-disney', '', 'activity', 'Book now: Disneyland tickets, Mon 11 Jan', 'Shanghai Disney Resort app or Trip.com', ``);
+  add('book-train', '', 'train', 'Book now: G10 train, Tue 12 Jan', '12306 app or Trip.com',
+    `Hongqiao to Beijing South, 09:00–13:26. Some timetables show G10 at 10:00, and times changed on 28 Dec 2026: go by what 12306 shows.`);
+  add('book-map', '', 'activity', 'Museum of Art Pudong, Sun 10 Jan', "The museum's WeChat mini-program or Trip.com",
+    `Pick the ticket for your date.`);
   add('book-forbidden', '', 'activity', 'Opens 6 Jan at 19:00 WIB: Forbidden City, Wed 13 Jan', 'Palace Museum site or WeChat mini-program',
     `19:00 WIB is 20:00 in Beijing. Sells out fast ${VERIFY}. Have both passport numbers ready.`);
-  add('book-mutianyu', '', 'activity', 'Around 7 Jan: Mutianyu car, entry and cable car, Thu 14 Jan', '',
+  add('book-mutianyu', '', 'activity', 'Around 7 Jan: Mutianyu car and tickets, Thu 14 Jan', '',
     `Agree the drop-off at the Olympic Park with the driver.`);
-  add('book-acrobatics', '', 'activity', 'About 1 week before: acrobatics show, Wed 13 Jan', 'Chaoyang Theatre, 19:15', ``);
+  add('book-acrobatics', '', 'activity', 'About 1 week before: acrobatics show, Wed 13 Jan', 'Chaoyang Theatre',
+    `Planned for 19:15, but ticket sites mostly list 16:00 and 17:30, and a few 19:00. Check before you pay.`);
+  add('book-duck', '', 'food', 'Optional: Peking duck, Tue 12 Jan', 'Siji Minfu, Dengshikou branch', ``);
 
   return {
     version: 1,
+    plan: PLAN_VERSION,
     trip: { name: 'Shanghai & Beijing', start: '2027-01-09', end: '2027-01-16', travelers: 2 },
     days: {
       '2027-01-09': { city: 'Shanghai' },
@@ -897,8 +899,9 @@ const P_FORBIDDEN = [['故宫博物院', '北京市东城区东华门大街，�
 const P_PALACE = [['颐和园东宫门', '北京市海淀区新建宫门路19号']];
 const P_TAIKOOLI = [['三里屯太古里', '北京市朝阳区三里屯路19号']];
 const PLACES = {
+  'd1-northbund': [['北外滩滨江绿地', '上海市虹口区东大名路358号，近高阳路']],
+  'd1-waibaidu': [['外白渡桥', '上海市黄浦区中山东一路，近北苏州路']],
   'd1-nanjing': [['南京东路步行街', '上海市黄浦区南京东路，地铁南京东路站']],
-  'd1-bund': [['外滩', '上海市黄浦区中山东一路']],
   'd1-dinner': [['老正兴菜馆（福州路店）', '上海市黄浦区福州路556号，近浙江中路']],
   'd1-cruise': [['十六铺码头', '上海市黄浦区中山东二路551号', '黄浦江游船']],
   'd2-breakfast': [['安福路', '上海市徐汇区安福路，近武康路']],
@@ -908,7 +911,7 @@ const PLACES = {
   'd2-xintiandi': P_XINTIANDI,
   'd2-oldtown': [['豫园商城', '上海市黄浦区，九曲桥、城隍庙旁']],
   'd2-ferry': [['金陵东路渡口', '上海市黄浦区中山东二路，近金陵东路']],
-  'd2-tower': [['上海中心大厦', '上海市浦东新区银城中路501号', '上海之巅观光厅']],
+  'd2-map': [['浦东美术馆', '上海市浦东新区滨江大道2777号', '东方明珠旁边']],
   'd2-skywalk': [['陆家嘴环形天桥', '上海市浦东新区，地铁陆家嘴站']],
   'd2-dinner': [['上海国金中心商场', '上海市浦东新区世纪大道8号', '', CHECK_ADDR]],
   'd3-gate': [['上海迪士尼乐园', '上海市浦东新区川沙新镇黄赵路310号']],
@@ -924,7 +927,7 @@ const PLACES = {
   'd5-jingshan': [['景山公园南门', '北京市西城区景山前街，故宫北门对面']],
   'd5-lunch': [['海碗居', '', '老北京炸酱面', 'Several branches: search this name in Didi and pick the nearest one that is open.']],
   'd5-rickshaw': [['什刹海荷花市场', '北京市西城区地安门西大街']],
-  'd5-rink': [['什刹海冰场', '北京市西城区什刹海']],
+  'd5-lakes': [['什刹海', '北京市西城区，前海、后海']],
   'd5-nanluoguxiang': [['南锣鼓巷', '北京市东城区，地铁南锣鼓巷站']],
   'd5-dinner': [['胡大饭馆（簋街总店）', '北京市东城区东直门内大街233号']],
   'd5-show': [['朝阳剧场', '北京市朝阳区东三环北路36号，地铁呼家楼站']],
@@ -933,7 +936,6 @@ const PLACES = {
   'd6-olympic': [['国家体育场（鸟巢）', '北京市朝阳区国家体育场南路，奥林匹克公园']],
   'd6-dinner': P_TAIKOOLI,
   'd6-taikooli': P_TAIKOOLI,
-  'd7-breakfast': P_PALACE,
   'd7-palace': P_PALACE,
   'd7-798': [['798艺术区', '北京市朝阳区酒仙桥路4号']],
   'd7-dinner': [['大董烤鸭店（南新仓店）', '北京市东城区东四十条22号，南新仓国际大厦', '', 'Da Dong has several branches: check that this one is open when you book.']],
@@ -960,16 +962,16 @@ function driverPlaces(it) {
 }
 
 
-/* ---------- Swapping an older plan for the final one ---------- */
-// Stops from earlier plans have ids like "seed12"; the final plan's never do,
-// so this runs once per phone (and again if an old backup file is imported).
-const OLD_STOP = /^seed\d+$/;
-function hasOldPlan(d) { return d.items.some(it => it && OLD_STOP.test(String(it.id))); }
+/* ---------- Swapping an older plan for the current one ---------- */
+// Stops that came with a plan have ids like "seed12", "d3-tron" or "book-visa"; yours start with "i".
+const SEED_STOP = /^seed\d+$/;
+const PLAN_STOP = /^(seed\d+|d[1-8]-[a-z0-9]+|book-[a-z]+)$/;
+function hasOldPlan(d) { return d.plan !== PLAN_VERSION; }
 
-// Old stop number -> the same stop in the final plan. Unlisted stops are gone.
+// Old stop number -> the same stop in the current plan. Unlisted stops are gone.
 const SAME_STOP = {
-  1: 'd1-land', 2: 'd1-checkin', 3: 'd1-nanjing', 4: 'd1-bund', 5: 'd1-dinner', 6: 'd1-cruise', 7: 'd1-hotel',
-  9: 'd2-oldtown', 12: 'd2-wukang', 13: 'd2-tower', 14: 'd2-dinner', 15: 'd2-xintiandi', 16: 'd2-hotel',
+  1: 'd1-land', 2: 'd1-checkin', 3: 'd1-nanjing', 5: 'd1-dinner', 6: 'd1-cruise', 7: 'd1-hotel',
+  9: 'd2-oldtown', 12: 'd2-wukang', 14: 'd2-dinner', 15: 'd2-xintiandi', 16: 'd2-hotel',
   17: 'd3-gate', 18: 'd3-tron', 19: 'd3-pirates', 20: 'd3-soaring', 21: 'd3-lunch', 22: 'd3-zootopia', 23: 'd3-rapids',
   24: 'd3-parade', 25: 'd3-snack', 26: 'd3-peterpan', 27: 'd3-dinner', 28: 'd3-lastrides', 29: 'd3-show', 30: 'd3-hotel',
   31: 'd4-checkout', 32: 'd4-train', 33: 'd4-bags', 34: 'd4-heaven', 35: 'd4-qianmen', 36: 'd4-tiananmen', 37: 'd4-duck',
@@ -980,16 +982,16 @@ const SAME_STOP = {
 };
 // A stop already marked Booked or Done also ticks its line on the bookings checklist.
 const TICKS = { 17: 'book-disney', 32: 'book-train', 41: 'book-forbidden', 53: 'book-mutianyu', 50: 'book-acrobatics' };
-// Fingerprints of the note lines the old plan came with, to tell them apart from lines you wrote.
-const OLD_NOTE_LINES = new Set('11ftaw6 12tvx1f 142164i 150ickv 15uqzzk 15yda20 15zb063 1644dv7 16gtuyk 17glhyo 17sj8jf 18iek4g 19iu64o 19z9j6a 1a2t5j8 1a601ni 1abrji3 1akvp8c 1cfbs11 1dbdaha 1ewq1ku 1ffaz9x 1kouz1h 1ln50ul 1lyjt2d 1m2vdeh 1mbdwlk 1nggy30 1o4dqnp 1oegjmx 1p7lne7 1pqpwrh 1r05k1s 1r5rozh 1rhed8d 1rraosq 1s4ggd1 1s6z4s2 1sdmog4 1tew313 1tx4qtj 1u7s29t 1vriq0e 1vsz5g3 1x0fwvw 1ygb540 1yi8rth 2bukjg 2owora 3dqhfk 3niwi7 4crz0k 4ucgct 52owm 5ebgz5 5iclt5 6n0u4k 70wy5j 74nmei 7oerwz 9joflr a2chkd ai5l2e azuqzk b2bow5 bowqdp c37f9s cfvht1 djn3iy dxms0p foyr8i g3hwow ghbx8h gua63w hkgn2 htimqv i33fye jaeips jsj1jh jv2kfv lbn27d m1dubk m30kcj mmwvs9 mq1io6 o8s2r9 orw0o4 pa9rri ptqe09 qftfqh rd6lpw re61kb rqogta rysj1b s3wxp sfg03r uspviw v05h6g v1jxdc v8blvy vba14d xo3qag xsufa6 yn398 ynj2az zi1jd7'.split(' '));
+// Fingerprints of the note lines earlier plans came with, to tell them apart from lines you wrote.
+const OLD_NOTE_LINES = new Set('1061tp6 11ftaw6 12tvx1f 137v6ya 140v9sy 142164i 14b33vr 150ickv 15uqzzk 15yda20 15zb063 1644dv7 16gtuyk 17glhyo 17sj8jf 18iek4g 19gfz3z 19iu64o 19z9j6a 1a2t5j8 1a5pdn5 1a601ni 1abrji3 1akvp8c 1auz4pm 1bry40e 1c6pg6j 1cfbs11 1dbdaha 1eddji1 1ewq1ku 1ffaz9x 1g5z8w7 1gjcmdv 1ha78o8 1hdbwny 1hy8paz 1ikqdvr 1kouz1h 1llga94 1ln50ul 1ls8mxg 1ly0i3 1lyjt2d 1m2vdeh 1mbdwlk 1mrfxnv 1n8cirb 1n9ce65 1nggy30 1o4dqnp 1oegjmx 1okwgsm 1p7lne7 1pds17c 1pqpwrh 1r05k1s 1r5rozh 1rhed8d 1rraosq 1s4ggd1 1s6z4s2 1s9cawp 1sdmog4 1shng89 1tew313 1tgty9j 1toluuf 1tx4qtj 1u7s29t 1uvl9vl 1uxezh4 1v9s4ag 1vriq0e 1vsz5g3 1x0fwvw 1x5eoth 1xzvvsv 1ygb540 1yi8rth 29qloj 2bukjg 2owora 3dqhfk 3niwi7 4crz0k 4mkltl 4ucgct 52owm 5ebgz5 5iclt5 6n0u4k 70wy5j 74nmei 7edw8j 7oerwz 7rlf6k 9joflr 9qwvd3 a2chkd ai5l2e alctyx azuqzk b2bow5 baezqm bowqdp c37f9s cfvht1 ctd82x djn3iy duk4m5 duvlkx dxms0p ectf1q foyr8i g3hwow ghbx8h gua63w hkgn2 htimqv i33fye i5qi5t ie2mx1 j2q1p1 jaeips jsj1jh jv2kfv ku1001 lbn27d lrmb51 m1dubk m30kcj mgmvlb mmwvs9 mq1io6 o3xcq7 o8s2r9 orw0o4 pa9rri ptqe09 qftfqh rd6lpw re61kb rqogta rvw6up rysj1b s3wxp sfg03r suvszj thhvc6 thxwk3 uspviw v05h6g v1jxdc v8blvy vba14d xdla0v xo3qag xsufa6 xwfcjd yn398 ynj2az ywgx9w zi1jd7 zj1d75'.split(' '));
 function fingerprint(s) {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0;
   return h.toString(36);
 }
-const REMOVED_PLACES = /shanghai museum|national museum|columbia circle|beihai park|drum and bell|lama temple|confucius|imperial college|rooftop bar|atmosphere/i;
+const REMOVED_PLACES = /shanghai museum|national museum|columbia circle|beihai park|drum and bell|lama temple|confucius|imperial college|rooftop bar|atmosphere|skat|ice rink|ice[ -]?bik/i;
 
-function toFinalPlan(old) {
+function toCurrentPlan(old) {
   const plan = seedData();
   const byId = {};
   plan.items.forEach(it => { byId[it.id] = it; });
@@ -998,24 +1000,20 @@ function toFinalPlan(old) {
 
   old.items.forEach(it => {
     if (!it) return;
-    if (!OLD_STOP.test(String(it.id))) {
-      // A stop you added: kept, but off the day, because the final plan replaces all 8 days.
+    if (!PLAN_STOP.test(String(it.id))) {
+      // A stop you added: kept, but off the day, because the new plan replaces all 8 days.
       if (REMOVED_PLACES.test(it.title)) return;
       const keep = Object.assign({}, it, { date: null });
-      if (it.date) keep.notes = [it.notes, `Was on ${formatDay(it.date)} before the final plan.`].filter(Boolean).join('\n');
+      if (it.date) keep.notes = [it.notes, `Was on ${formatDay(it.date)} before the new plan.`].filter(Boolean).join('\n');
       own.push(keep);
       return;
     }
     if (!sameTrip) return;
-    const nr = String(it.id).slice(4);
-    const now = byId[SAME_STOP[nr]];
+    const nr = SEED_STOP.test(it.id) ? it.id.slice(4) : '';
+    const now = byId[nr ? SAME_STOP[nr] : it.id];
     if (!now) return;
-    if (it.status === 'booked' || it.status === 'done') {
-      now.status = it.status;
-      if (TICKS[nr]) byId[TICKS[nr]].status = 'done';
-    } else if (now.status === 'booked') {
-      now.status = it.status;          // you changed a hotel back to Planned
-    }
+    now.status = it.status || 'planned';
+    if (TICKS[nr] && now.status !== 'planned') byId[TICKS[nr]].status = 'done';
     now.bookingRef = it.bookingRef || '';
     const yours = String(it.notes || '').split('\n').filter(l => l.trim() && !OLD_NOTE_LINES.has(fingerprint(l.trim())));
     if (yours.length) now.notes = [now.notes].concat(yours).filter(Boolean).join('\n');
@@ -1034,14 +1032,6 @@ function toFinalPlan(old) {
 /* ---------- Saving & loading ---------- */
 let storageWorks = true;
 
-// Jing Yaa Tang closed in 2024. Phones and backups that already have the final plan get the
-// corrected place too, unless you've changed it yourself. Returns true if it changed something.
-function removeClosedPlace(d) {
-  const it = d.items.find(x => x && x.id === 'd6-dinner' && x.location === 'Jing Yaa Tang or Taikoo Li');
-  if (it) it.location = 'Taikoo Li';
-  return !!it;
-}
-
 function loadData() {
   let raw = null, saved = null;
   try {
@@ -1049,13 +1039,10 @@ function loadData() {
     saved = raw && JSON.parse(raw);
   } catch (e) { /* nothing readable: use the starting data */ }
   if (saved && Array.isArray(saved.items) && saved.trip && saved.days) {
-    if (!hasOldPlan(saved)) {
-      if (removeClosedPlace(saved)) saveData(saved);
-      return saved;
-    }
+    if (!hasOldPlan(saved)) return saved;
     // Keep an untouched copy of the old data on the phone before swapping the plan.
-    try { localStorage.setItem(STORAGE_KEY + '.beforeFinalPlan', raw); } catch (e) { /* carry on */ }
-    saved = toFinalPlan(saved);
+    try { localStorage.setItem(STORAGE_KEY + '.beforePlan' + PLAN_VERSION, raw); } catch (e) { /* carry on */ }
+    saved = toCurrentPlan(saved);
     saveData(saved);
     return saved;
   }
@@ -1388,6 +1375,7 @@ function cleanImport(obj) {
   }
   const clean = {
     version: 1,
+    plan: obj.plan === PLAN_VERSION ? PLAN_VERSION : 0,
     trip: {
       name: str(obj.trip.name) || 'Trip',
       start: obj.trip.start,
@@ -1455,8 +1443,7 @@ function importFile(file) {
     let incoming;
     try {
       incoming = cleanImport(JSON.parse(reader.result));
-      if (hasOldPlan(incoming)) incoming = toFinalPlan(incoming);   // a backup made before the final plan
-      removeClosedPlace(incoming);
+      if (hasOldPlan(incoming)) incoming = toCurrentPlan(incoming);   // a backup made before the current plan
     } catch (e) {
       alert(e instanceof SyntaxError ? "This file isn't a trip backup from this app." : e.message);
       return;
